@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.0)
+cmake_minimum_required(VERSION 3.5...3.28)
 project(Commander VERSION 1.0.0 LANGUAGES C CXX)
 
 set(SOURCES

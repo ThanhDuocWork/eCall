@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.0)
+cmake_minimum_required(VERSION 3.5...3.28)
 project(libs)
 
 set(SOURCES
@@ -69,6 +69,8 @@ set(SOURCES
 )
 
 add_library(servicebinder SHARED ${SOURCES})
+
+target_compile_definitions(servicebinder PUBLIC HAVE_ANDROID_OS=1)
 
 target_include_directories(servicebinder PUBLIC 
     ${CMAKE_CURRENT_SOURCE_DIR}/include

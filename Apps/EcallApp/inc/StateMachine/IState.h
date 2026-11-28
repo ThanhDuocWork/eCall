@@ -1,6 +1,7 @@
 #ifndef ISTATE_H
 #define ISTATE_H
 #include "Logger.h"
+#include <cstdint>
 #include <iostream>
 #include <map>
 

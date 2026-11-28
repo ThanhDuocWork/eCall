@@ -19,6 +19,10 @@ BUILD_ARGS=""
 APP_NAME=""
 FORCE_BUILD="0"
 CUSTOM_ARG_LIST=""
+TARGET="native"
+DOCKER_IMAGE="ecall-pi4"
+CMAKE_TOOLCHAIN_ARG=""
+CROSS_CC="aarch64-linux-gnu-gcc"
 #===================Define local function===========================================
 println()
 {
@@ -59,6 +63,7 @@ print_help()
     println $NC "\t-app <app_name>: Build specific application"
     println $NC "\t-f: Force build without checking environment"
     println $NC "\t-arg <argument list>: Custom argument list"
+    println $NC "\t-pi4: Cross-build for Raspberry Pi 4 (aarch64) inside Docker image $DOCKER_IMAGE, output in output-arm64/"
 }
 
 check_environment()
@@ -91,6 +96,27 @@ check_environment()
 #==================================================================================
 
 #====================================MAIN==========================================
+for ARG in "$@"
+do
+    if [ "$ARG" = "-pi4" ];then
+        TARGET="pi4"
+    fi
+done
+
+if [ $TARGET = "pi4" ] && [ "$IN_CONTAINER" != "1" ];then
+    println $GREEN "Building Docker image $DOCKER_IMAGE"
+    docker build -t $DOCKER_IMAGE docker/
+    println $GREEN "Running cross-build inside $DOCKER_IMAGE"
+    docker run --rm \
+        --user "$(id -u):$(id -g)" \
+        -v "$(pwd)":/src \
+        -w /src \
+        -e IN_CONTAINER=1 \
+        -e HOME=/tmp \
+        $DOCKER_IMAGE ./build.sh "$@"
+    exit $?
+fi
+
 while [ 1 -le $# ]
 do
     if [ $1 = "-release" ];then
@@ -110,6 +136,8 @@ do
     elif [ $1 = "-f" ];then
         FORCE_BUILD="1"
         shift 1;
+    elif [ $1 = "-pi4" ];then
+        shift 1;
     elif [ $1 = "-h" ];then
         print_help
         exit 0
@@ -119,6 +147,13 @@ do
         exit 1
     fi
 done
+
+if [ $TARGET = "pi4" ];then
+    OUTPUT_DIR="output-arm64/"
+    PACKAGE_DIR="output-arm64/package/"
+    FORCE_BUILD="1"
+    CMAKE_TOOLCHAIN_ARG="-DCMAKE_TOOLCHAIN_FILE=$(pwd)/docker/toolchain-arm64.cmake"
+fi
 
 # Checking force build
 if ! [ $FORCE_BUILD = "1" ];then
@@ -132,7 +167,7 @@ fi
 if [ $BUILD_MODE = "debug" ];then
     BUILD_ARGS="-std=c++0x -Werror -g -D_STD_LOG_"
 elif [ $BUILD_MODE = "release" ];then
-    BUILD_ARGS="-std=stdc++17 -Werror"
+    BUILD_ARGS="-std=c++17 -Werror"
 fi
 
 rm -rf $OUTPUT_DIR
@@ -168,6 +203,7 @@ println $NC "=====================Build information====================="
 println $NC "BUILD_MODE: $BUILD_MODE"
 println $NC "APP_NAME: $APP_NAME"
 println $NC "FORCE_BUILD: $FORCE_BUILD"
+println $NC "TARGET: $TARGET"
 println $NC "CUSTOM_ARG_LIST: $CUSTOM_ARG_LIST"
 println $NC "BUILD_ARGS: $BUILD_ARGS"
 println $NC "==========================================================="
@@ -175,16 +211,23 @@ println $NC "==========================================================="
 if [ "$APP_NAME" = "" ];then
     println $GREEN "Build all applications"
     cd $OUTPUT_DIR
-    cmake .. -DCMAKE_CXX_FLAGS="$BUILD_ARGS" $CUSTOM_ARG_LIST
+    cmake .. -DCMAKE_CXX_FLAGS="$BUILD_ARGS" $CMAKE_TOOLCHAIN_ARG $CUSTOM_ARG_LIST
     make -j$N_CPU
 else
     println $GREEN "Build $APP_NAME"
     cd $OUTPUT_DIR
-    cmake .. -DCMAKE_CXX_FLAGS="$BUILD_ARGS" $CUSTOM_ARG_LIST
+    cmake .. -DCMAKE_CXX_FLAGS="$BUILD_ARGS" $CMAKE_TOOLCHAIN_ARG $CUSTOM_ARG_LIST
     make $APP_NAME -j$N_CPU
 fi
 #Return current directory
 cd $CUR_PWD
+if [ $TARGET = "pi4" ];then
+    println $GREEN "Build servicemanager for aarch64"
+    $CROSS_CC -O2 -I Services/servicemanager \
+        Services/servicemanager/service_manager.c \
+        Services/servicemanager/binder.c \
+        -o ${OUTPUT_DIR}servicemanager
+fi
 #==================================================================================
 #=================================GENERATE PACKAGES================================
 println $GREEN "Generating packages"
@@ -198,4 +241,9 @@ cp ${OUTPUT_DIR}Services/AudioSrv/AudioMgrSrv/AudioMgrSrv $PACKAGE_DIR
 cp ${OUTPUT_DIR}Services/AudioSrv/AudioMgrSrv/AudioMgrSrv $PACKAGE_DIR
 cp ${OUTPUT_DIR}Services/HMISrv/HMIMgrSrv/HMIMgrSrv $PACKAGE_DIR
 cp ${OUTPUT_DIR}Services/MqttSrv/MqttMgrSrv/MqttMgrSrv $PACKAGE_DIR
+if [ $TARGET = "pi4" ];then
+    cp ${OUTPUT_DIR}servicemanager $PACKAGE_DIR
+    cp ${OUTPUT_DIR}Tools/Commander/commander $PACKAGE_DIR
+    find ${OUTPUT_DIR} -path ${PACKAGE_DIR%/} -prune -o -name "*.so" -type f -exec cp {} $PACKAGE_DIR \;
+fi
 #==================================================================================
