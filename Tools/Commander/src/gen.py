@@ -54,7 +54,7 @@ for  name in result_name:
     cpp_content += include_template.format(include=name) 
 cpp_content += f"""
 static const std::map<std::string, std::shared_ptr<ICommandHandler>>
-    SERVICE_EXECUTE_TABLE{{  
+    kServiceExecuteTable{{  
         """   
 for index, name in enumerate(result_name):
     cpp_content += element_template.format(str=name)

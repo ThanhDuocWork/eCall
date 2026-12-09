@@ -11,68 +11,74 @@
 #include "TimerHandler.h"
 #include "gpioRaspberryPi.h"
 
-enum ENUM_LED_PATTERN
+namespace utils
 {
-    // Blink 0,5s
+
+enum LedPatternId
+{
     LED_PATTERN_UI_00_01,
-    // Blink 1s
     LED_PATTERN_UI_00_02
 };
 
-struct dataLedPatter{
+struct LedPattern
+{
+    LedPatternId id;
+    uint64_t time_low_ms;
+    uint64_t time_high_ms;
 
-    ENUM_LED_PATTERN m_numLedPatter;
-    uint64_t m_timeLowLedPatter;
-    uint64_t m_timeHighLedPatter;
-
-    dataLedPatter(ENUM_LED_PATTERN numLedPatter, uint64_t timeLowLedPatter = 0, uint64_t timeHighLedPatter = 0)
-    :m_numLedPatter(numLedPatter), m_timeLowLedPatter(timeLowLedPatter), m_timeHighLedPatter(timeHighLedPatter){}
-
+    // Create a pattern with its low and high times in milliseconds
+    LedPattern(LedPatternId pattern_id, uint64_t time_low = 0, uint64_t time_high = 0)
+        : id(pattern_id), time_low_ms(time_low), time_high_ms(time_high)
+    {
+    }
 };
 
 class LedHandle
 {
 public:
-    // Constructor
     LedHandle() = delete;
-    LedHandle(uint8_t pin, GPIODIRECTION hmiDirection, uint64_t duration, bool forever = false,
-        uint64_t timelow = 0, uint64_t timehigh = 0, uint64_t timegetting = 0);
-    // Destructor
+    // Configure the pin direction and the timers for the active duration and the blink or read times in milliseconds
+    LedHandle(uint8_t pin, GpioDirection hmi_direction, uint64_t duration, bool forever = false, uint64_t time_low = 0,
+              uint64_t time_high = 0, uint64_t time_getting = 0);
+    // Stop the timers and unexport the pin
     ~LedHandle();
-    
-    // Start led handle
+    // Restart the toggle timer and the duration timer
     void start();
-    // Stop led handle
+    // Stop the toggle timer and the duration timer
     void stop();
-    // Bink() port GPIO
-    bool ConfigBlink(uint64_t timeLow, uint64_t timeHigh);
-    // Getting value port GPIO
-    bool ConfigGetting(uint64_t timeGetting);
-    // Get value for port GPIO
-    GPIOVALUE digitalRead();
-    // Play blink led pattern 0,5s or 1s
-    void playLedPattern(ENUM_LED_PATTERN ledPattern);
+    // Set the blink low and high times of an output pin, false for an input pin
+    bool config_blink(uint64_t time_low, uint64_t time_high);
+    // Set the read period of an input pin, false for an output pin
+    bool config_getting(uint64_t time_getting);
+    // Read the pin value
+    GpioValue digital_read();
+    // Stop, configure the blink times of pattern_id and start again
+    void play_led_pattern(LedPatternId pattern_id);
 
 private:
-    uint8_t pin;    // ID port gpio
-    bool state; // State Port
-    bool forever;   // Option Forever
-    uint64_t duration;  // Active period of port ID
-    uint64_t timeHigh;  // Port time is high 
-    uint64_t timeLow;   // Port time is low
-    uint64_t timeGetting;   // Time get value of port
-    uint64_t interval;      // Time period control
-    GpioRaspberryPi gpioRaspberryPi;
-    GPIODIRECTION hmiDirection;
-    std::unique_ptr<TimerHandler> timer;
-    std::unique_ptr<TimerHandler> timerDuration;
+    uint8_t pin_;
+    bool state_;
+    bool forever_;
+    uint64_t duration_;
+    uint64_t time_high_;
+    uint64_t time_low_;
+    uint64_t time_getting_;
+    uint64_t interval_;
+    GpioRaspberryPi gpio_;
+    GpioDirection hmi_direction_;
+    std::unique_ptr<TimerHandler> timer_;
+    std::unique_ptr<TimerHandler> timer_duration_;
 
-    // Pause time when the timer be ended
+    // Return the first toggle period: the blink low time, the read period, or the duration when neither is set
+    uint64_t initial_interval() const;
+    // Keep or stop both timers when the duration timer expires, depending on forever_
     void pause();
-    // Check port GPIO and reverse its state
-    void toggleValue();
-    // Set value for port GPIO
-    void digitalWrite(int pin, bool state);
+    // Flip the state, then read the input pin or write the output pin and pick the next period
+    void toggle_value();
+    // Write HIGH or LOW to the output pin
+    void digital_write(bool state);
 };
 
-#endif /*LED_HANDLER*/
+}
+
+#endif

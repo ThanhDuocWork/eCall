@@ -1,31 +1,39 @@
+#include <unistd.h>
+
+#include <cstdio>
 #include <iostream>
 #include <sstream>
 #include <memory>
 #include <cstdlib>
-#include "MessageHandler.h"
-#include "AudioAdapter.h"
 #include "ICommandHandler.h"
 #include "CommanderHelper.h"
 #include "CommandService.h"
 
-int main(int argc, char *argv[])
+int main(int argc, char* argv[])
 {
-    CommanderHelper help;
-    std::string str = help.strRaw(argc, argv);
+    CommanderHelper helper;
+    std::string raw_input = helper.str_raw(argc, argv);
+    int exit_code = EXIT_SUCCESS;
 
-    auto it = SERVICE_EXECUTE_TABLE.find(help.parseService(str));
-    if (it != SERVICE_EXECUTE_TABLE.end())
+    auto it = kServiceExecuteTable.find(helper.parse_service(raw_input));
+    if (it != kServiceExecuteTable.end())
     {
-        std::string strCommand = it->second->parseCommand(str);
-        std::shared_ptr<CommandArg> Arg = std::make_shared<CommandArg>(it->second->parseArg(str));
-        COMMAND_RESULT result = it->second->executeCommand(strCommand, Arg);
-        help.showResult(result, Arg, strCommand, it->second);
+        std::string command = it->second->parse_command(raw_input);
+        std::shared_ptr<CommandArg> arg = std::make_shared<CommandArg>(it->second->parse_arg(raw_input));
+        CommandResult result = it->second->execute_command(command, arg);
+        helper.show_result(result, arg, command, it->second);
+        if (result != CommandResult::OK && result != CommandResult::HELP)
+        {
+            exit_code = EXIT_FAILURE;
+        }
     }
     else
     {
-        std::cout << "Unknow: " << help.parseService(str) << std::endl;
+        std::cout << "Unknow: " << helper.parse_service(raw_input) << std::endl;
+        exit_code = EXIT_FAILURE;
     }
 
-    return 0;
+    std::cout.flush();
+    std::fflush(stdout);
+    _exit(exit_code);
 }
-

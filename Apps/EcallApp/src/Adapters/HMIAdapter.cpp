@@ -1,68 +1,27 @@
 #include "HMIAdapter.h"
-#include "Logger.h"
-namespace EmergencyCall
-{
+#include "JsonPayload.h"
 
-HMIAdapter::HMIAdapter ()
+namespace emergency_call
 {
-    mServiceDeathRecipient = new ServiceDeathRecipient ([this] (const android::wp<android::IBinder> &who) { this->onBinderDied (who); });
+namespace
+{
+constexpr const char* kPatternField = "pattern";
 }
 
-void HMIAdapter::requestLedPattern (std::string pattern)
+HMIAdapter::HMIAdapter() : ServiceAdapter(svc::name::kHmi, ADAPTER_HMI)
 {
-    if (mHMISrv != nullptr)
-    {
-        mHMISrv->requestLedPattern (android::String16 (pattern.c_str ()));
-    }
 }
 
-void HMIAdapter::onHMIReceived (std::string data)
+HMIAdapter& HMIAdapter::get_instance()
 {
-    std::shared_ptr<HMIEventData> hmiEventData = std::make_shared<HMIEventData> ();
-    printLog_I("Received data from HMIReceiver:");
-    hmiEventData->setData (data);
-    /* Register new event data to handle it at ECall App side */
-    MessageHandler::getInstance ()->addEventData (hmiEventData);
+    static HMIAdapter instance;
+    return instance;
 }
 
-void HMIAdapter::registerService ()
+int32_t HMIAdapter::request_led_pattern(const std::string& pattern)
 {
-    /* Get audio service */
-    mHMISrv = android::interface_cast<HMIServiceInterface::IHMIServiceInterface> (
-    android::defaultServiceManager ()->getService (android::String16 (binder_service::BINDER_HMI_SERVICE_NAME)));
-    if (mHMISrv != nullptr)
-    {
-        receiver = android::sp<HMIReceiver> (new HMIReceiver (*this));
-        binder   = android::IInterface::asBinder (receiver.get ());
-        mHMISrv->registerReceiver (binder);
-        android::ProcessState::self ()->startThreadPool ();
-        android::IInterface::asBinder (mHMISrv.get ())->linkToDeath (mServiceDeathRecipient);
-        printLog_I ("registerService successfully");
-    }
-    else
-    {
-        std::shared_ptr<HMIEventData> hmiEventData = std::make_shared<HMIEventData> (static_cast<uint32_t>
-        (message::ENUM_INTERNAL_MESSAGE::HMI_BINDER_DIED)); hmiEventData->setData ("HMI_BINDER_DIED");
-        /* Register new event data to handle it at ECall App side */
-        MessageHandler::getInstance ()->addEventData (hmiEventData, 500);
-    }
+    utils::JsonPayload json;
+    json.set(kPatternField, pattern);
+    return send_one_way(svc::cmd::kHmiSetLedPattern, json.to_string());
 }
-
-HMIAdapter *HMIAdapter::getInstance ()
-{
-    static std::shared_ptr<HMIAdapter> instance;
-    if (instance == nullptr)
-    {
-        instance = std::make_shared<HMIAdapter> ();
-    }
-    return instance.get ();
 }
-
-void HMIAdapter::onBinderDied (const android::wp<android::IBinder> &who)
-{
-    printLog_I ("Binder died");
-    std::shared_ptr<HMIEventData> hmiEventData = std::make_shared<HMIEventData> (static_cast<uint32_t> (message::ENUM_INTERNAL_MESSAGE::HMI_BINDER_DIED));
-    hmiEventData->setData ("HMI_BINDER_DIED");
-    MessageHandler::getInstance ()->addEventData (hmiEventData, 500);
-}
-} // namespace EmergencyCall

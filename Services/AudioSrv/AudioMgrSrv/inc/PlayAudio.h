@@ -6,9 +6,7 @@
 
 #include "Logger.h"
 
-using namespace std;
-
-enum class FLAG_AUDIO : uint32_t
+enum class AudioFlag : uint32_t
 {
     OK = 0,
     OK_PLAY,
@@ -22,22 +20,28 @@ enum class FLAG_AUDIO : uint32_t
 class PlayAudio
 {
 private:
-    snd_pcm_t *pcm_handle;
-    const char *nameHardware = "hw:1,0";
-    int err;
-    snd_pcm_hw_params_t *hw_params;
-    unsigned int rate = 44100;
-    FILE *wav_file;
-    char buffer[4096];
-    bool flagStop = false;
-    virtual void PlayStateChanged(FLAG_AUDIO stateCurrent) = 0;
+    snd_pcm_t* pcm_handle_;
+    snd_pcm_hw_params_t* hw_params_;
+    unsigned int rate_ = 44100;
+    FILE* wav_file_;
+    bool flag_stop_ = false;
+    // Called when the playback state changes
+    virtual void play_state_changed(AudioFlag state_current) = 0;
 
 public:
-    void stopAudio();
-    void playAudio();
-    bool getFlagStop();
-    FLAG_AUDIO openFileWav(const char *name);
-    FLAG_AUDIO openDevice();
-    FLAG_AUDIO allocateHardware();
+    // Destroy the player
+    virtual ~PlayAudio() = default;
+    // Request the playback to stop
+    void stop_audio();
+    // Play the opened file (simulated: reports play then stop)
+    void play_audio();
+    // Return true when the playback is stopped
+    bool get_flag_stop();
+    // Open the WAV file name for reading
+    AudioFlag open_file_wav(const char* name);
+    // Open the ALSA playback device
+    AudioFlag open_device();
+    // Allocate and set the hardware parameters of the opened device
+    AudioFlag allocate_hardware();
 };
 #endif

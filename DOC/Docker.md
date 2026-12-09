@@ -90,7 +90,7 @@ Installs packages. `-y` answers "yes"; `--no-install-recommends` installs only w
 | `python3` | Runs `Tools/Commander/src/gen.py` (code generation). |
 | `aidl` | Provides `aidl-cpp` to generate C++ from `.aidl` files. |
 | `pkg-config` | Library lookup helper. |
-| `libasound2-dev:arm64` | ALSA headers + arm64 `libasound.so` (AudioMgrSrv, ECallApp). |
+| `libasound2-dev:arm64` | ALSA headers + arm64 `libasound.so` (AudioMgrSrv). |
 | `libjson-c-dev:arm64` | json-c headers + arm64 `libjson-c.so` (libUtils). |
 
 The `:arm64` suffix installs the arm64 variant. Tools without the suffix (cmake, python3, aidl-cpp) are amd64 and run directly on the PC.
@@ -179,7 +179,7 @@ docker run --rm -it --user "$(id -u):$(id -g)" -v "$(pwd)":/src -w /src ecall-pi
    - Generates code (`gen.py`, `aidl-cpp`).
    - Runs `cmake .. -DCMAKE_TOOLCHAIN_FILE=/src/docker/toolchain-arm64.cmake` and `make`.
    - Builds `servicemanager` from `Services/servicemanager/service_manager.c` + `binder.c` with `aarch64-linux-gnu-gcc`.
-   - Copies `ECallApp`, `AudioMgrSrv`, `HMIMgrSrv`, `MqttMgrSrv`, `commander`, `servicemanager` and all `.so` files into `output-arm64/package/`.
+   - Copies `ECallApp`, `AudioMgrSrv`, `HMIMgrSrv`, `MqttMgrSrv`, `OtaMgrSrv`, `commander`, `servicemanager`, `sample.wav` and all `.so` files into `output-arm64/package/`.
 
 Note: `gen.py` writes absolute paths into `Tools/Commander/src/CMakeLists.txt`. Inside the container these are `/src/...`; the next native build (`./build.sh -debug`) regenerates host paths.
 
@@ -247,9 +247,9 @@ sudo ./ECallApp
 
 1. `servicemanager` first: it is the Binder registry the services register with.
 2. `AudioMgrSrv`, `MqttMgrSrv`, `HMIMgrSrv`: register with servicemanager.
-3. `ECallApp` last: looks up and calls the services over Binder. If a service is not up yet, it retries every 500 ms.
+3. `ECallApp` last: looks up and calls the services over Binder. If a service is not up yet, it retries with a backoff from 500 ms up to 8 s. `OtaMgrSrv` is started like the other services when the UART is set up (see [Build.md](Build.md) §4).
 
-`HMIMgrSrv` reads stdin, so do not start it in the background with `&`. Type `s` + Enter in the ECallApp terminal to trigger the IDLE → CancelTimer transition.
+`HMIMgrSrv` reads stdin, so do not start it in the background with `&`. Type `s` + Enter in the HMIMgrSrv terminal to start an eCall: ECallApp logs `[eCall] IDLE -> PRE_CALL`.
 
 The release build prints no logs; use `./build.sh -pi4 -debug` to get `[INFO]` output.
 

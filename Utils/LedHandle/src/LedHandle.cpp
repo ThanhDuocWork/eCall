@@ -1,199 +1,159 @@
 #include "LedHandle.h"
 
-LedHandle::LedHandle(uint8_t pin, GPIODIRECTION hmiDirection, uint64_t duration, bool forever, 
-    uint64_t timelow, uint64_t timehigh, uint64_t timegetting)
-    : pin(pin), 
-        interval(interval), 
-        state(false), 
-        gpioRaspberryPi(pin)
+#include "Logger.h"
+
+namespace utils
 {
-    this->duration = duration;
-    this->timeHigh = timehigh;
-    this->timeLow = timelow;
-    this->timeGetting = timegetting;
-    this->hmiDirection = hmiDirection;
-    this->forever = forever;
 
-    // Check time low, high, getting default
-    if(timelow == 0 && timehigh == 0 || timegetting == 0)
+static const LedPattern kLedPatterns[] = {
+    LedPattern(LED_PATTERN_UI_00_01, 500, 500),
+    LedPattern(LED_PATTERN_UI_00_02, 1000, 1000),
+};
+
+LedHandle::LedHandle(uint8_t pin, GpioDirection hmi_direction, uint64_t duration, bool forever, uint64_t time_low,
+                     uint64_t time_high, uint64_t time_getting)
+    : pin_(pin), state_(false), forever_(forever), duration_(duration), time_high_(time_high), time_low_(time_low),
+      time_getting_(time_getting), interval_(duration), gpio_(pin), hmi_direction_(hmi_direction)
+{
+    interval_ = initial_interval();
+    timer_ = std::unique_ptr<TimerHandler>(new TimerHandler([this]() { toggle_value(); }, interval_));
+    timer_duration_ = std::unique_ptr<TimerHandler>(new TimerHandler([this]() { pause(); }, duration_));
+    if (!gpio_.set_direction(hmi_direction_))
     {
-        interval = duration;
+        printLog_E("LED pin %d direction not configured", static_cast<int>(pin_));
     }
-
-    timer = std::make_unique<TimerHandler>([this]() {toggleValue();}, interval);
-    timerDuration = std::make_unique<TimerHandler>([this]() {pause();}, duration);
-
-    // Set direction for port gpio
-    gpioRaspberryPi.setDirection(hmiDirection);
 }
 
-LedHandle::~LedHandle(){
+LedHandle::~LedHandle()
+{
     stop();
-    gpioRaspberryPi.unExportGpio();
+    gpio_.unexport_gpio();
 }
 
-void LedHandle::start() 
+uint64_t LedHandle::initial_interval() const
 {
-    std::cout << "Timer Duration: " << duration << std::endl; 
-
-    // Check and stop all thread timer on previous cycle
-    timer->stop();
-    timerDuration->stop();
-
-    // Set time for timer high low and start
-    timer->duration = interval;
-    timer->start();
-
-    // Set time for timer duration and start
-    timerDuration->duration = duration;
-    timerDuration->start();
+    bool blink_configured = (time_low_ != 0) && (time_high_ != 0);
+    if ((hmi_direction_ == GpioDirection::OUTPUT) && blink_configured)
+    {
+        return time_low_;
+    }
+    if ((hmi_direction_ == GpioDirection::INPUT) && (time_getting_ != 0))
+    {
+        return time_getting_;
+    }
+    return duration_;
 }
 
-void LedHandle::pause() {
-    std::cout << "Timer duration pause" << std::endl; 
-    // Check duration default and continue timer
-    if(forever)
-    {
-        timer->active = true;
-        timerDuration->active = true;
-    }
-    else
-    {
-        timer->active = false;
-        timerDuration->active = false;
-    }
-}
-
-void LedHandle::stop() 
+void LedHandle::start()
 {
-    std::cout << "Timer TimeOut Stop Service:"<< duration;
-    timer->stop();
-    timerDuration->stop();
+    printLog_D("LED pin %d start, duration %llu ms", static_cast<int>(pin_),
+               static_cast<unsigned long long>(duration_));
+    timer_->stop();
+    timer_duration_->stop();
+
+    timer_->set_duration(interval_);
+    timer_->start();
+
+    timer_duration_->set_duration(duration_);
+    timer_duration_->start();
 }
 
-void LedHandle::toggleValue() 
-{ 
-    state = !state; 
-    if(hmiDirection == GPIODIRECTION::INPUT)
+void LedHandle::pause()
+{
+    timer_->set_active(forever_);
+    timer_duration_->set_active(forever_);
+}
+
+void LedHandle::stop()
+{
+    printLog_D("LED pin %d stop", static_cast<int>(pin_));
+    timer_->stop();
+    timer_duration_->stop();
+}
+
+void LedHandle::toggle_value()
+{
+    state_ = !state_;
+    if (hmi_direction_ == GpioDirection::INPUT)
     {
-        digitalRead();
+        digital_read();
     }
-    else if(hmiDirection == GPIODIRECTION::OUTPUT)
+    else if (hmi_direction_ == GpioDirection::OUTPUT)
     {
-        if ((timeHigh!=0) && (timeLow!=0))
+        if ((time_high_ != 0) && (time_low_ != 0))
         {
-            if(state)
-            {
-                interval = timeHigh;
-                std::cout << "Time timeHigh: " << interval;
-            }
-            else
-            {
-                interval = timeLow;
-                std::cout << "Time timeLow: " << interval;
-            }
+            interval_ = state_ ? time_high_ : time_low_;
         }
         else
         {
-            interval = duration;
+            interval_ = duration_;
         }
-        timer->duration = interval;
-
-        digitalWrite(pin, state ? HIGH : LOW);
-    }
-    else
-    {
-        return;
-    }
-    
-}
-
-GPIOVALUE LedHandle::digitalRead() {
-    std::cout << "Getting pin " << pin << std::endl;
-    return gpioRaspberryPi.getValue();
-}
-
-void LedHandle::digitalWrite(int pin, bool state) {
-    std::cout << "Setting pin " << pin << " to " << (state ? "HIGH" : "LOW") << std::endl; 
-    // Set value for port gpio
-    if(state)
-    {
-        gpioRaspberryPi.setValue(GPIOVALUE::HIGH);
-    }
-    else
-    {
-        gpioRaspberryPi.setValue(GPIOVALUE::LOW);
+        timer_->set_duration(interval_);
+        digital_write(state_);
     }
 }
 
-bool LedHandle::ConfigGetting(uint64_t timeGetting)
+GpioValue LedHandle::digital_read()
 {
-    bool checkConfig = true;
-    if(hmiDirection == GPIODIRECTION::OUTPUT)
-    {
-        std::cout << "Direction pin" << pin << " OUTPUT is not Getting value ";
-        checkConfig = false;
-    }
-    else if(hmiDirection == GPIODIRECTION::INPUT)
-    {
-        this->timeGetting = timeGetting;
-        // Firt active low time
-        interval = timeGetting;
-    }
-    else
-    {
-        std::cout << "Direction pin" << pin << " not INPUT or OUTPUT ";
-        checkConfig = false;
-    }
-
-    return checkConfig;
+    return gpio_.get_value();
 }
 
-bool LedHandle::ConfigBlink(uint64_t timeLow, uint64_t timeHigh)
+void LedHandle::digital_write(bool state)
 {
-    bool checkConfig = true;
-    if(hmiDirection == GPIODIRECTION::INPUT)
-    {
-        std::cout << "Direction pin" << pin << " INPUT is not Blink ";
-        checkConfig = false;
-    }
-    else if(hmiDirection == GPIODIRECTION::OUTPUT)
-    {
-        this->timeLow = timeLow;
-        this->timeHigh = timeHigh;
-        // Firt active low time
-        interval = timeLow;
-    }
-    else
-    {
-        std::cout << "Direction pin" << pin << " not INPUT or OUTPUT ";
-        checkConfig = false;
-    }
-    return checkConfig;
+    gpio_.set_value(state ? GpioValue::HIGH : GpioValue::LOW);
 }
 
-void LedHandle::playLedPattern(ENUM_LED_PATTERN ledPattern)
+bool LedHandle::config_getting(uint64_t time_getting)
 {
-    int low = 0;
-    int high = 0;
-
-    // Create a vector containing a struct of led pattern options
-    vector<std::shared_ptr<dataLedPatter>> m_dataLedPatter{
-        std::make_shared<dataLedPatter>(ENUM_LED_PATTERN::LED_PATTERN_UI_00_01, 500, 500),
-        std::make_shared<dataLedPatter>(ENUM_LED_PATTERN::LED_PATTERN_UI_00_02, 1000, 1000)
-    };
-
-    // Check option ledPatter
-    for(const auto& m_ledPatter : m_dataLedPatter)
+    if (hmi_direction_ == GpioDirection::OUTPUT)
     {
-        if(ledPattern == (*m_ledPatter).m_numLedPatter)
+        printLog_E("Pin %d is an OUTPUT, it cannot read values", static_cast<int>(pin_));
+        return false;
+    }
+    if (hmi_direction_ != GpioDirection::INPUT)
+    {
+        printLog_E("Pin %d direction is neither INPUT nor OUTPUT", static_cast<int>(pin_));
+        return false;
+    }
+    time_getting_ = time_getting;
+    interval_ = time_getting;
+    return true;
+}
+
+bool LedHandle::config_blink(uint64_t time_low, uint64_t time_high)
+{
+    if (hmi_direction_ == GpioDirection::INPUT)
+    {
+        printLog_E("Pin %d is an INPUT, it cannot blink", static_cast<int>(pin_));
+        return false;
+    }
+    if (hmi_direction_ != GpioDirection::OUTPUT)
+    {
+        printLog_E("Pin %d direction is neither INPUT nor OUTPUT", static_cast<int>(pin_));
+        return false;
+    }
+    time_low_ = time_low;
+    time_high_ = time_high;
+    interval_ = time_low;
+    return true;
+}
+
+void LedHandle::play_led_pattern(LedPatternId pattern_id)
+{
+    uint64_t low = 0;
+    uint64_t high = 0;
+    for (size_t i = 0; i < sizeof(kLedPatterns) / sizeof(kLedPatterns[0]); ++i)
+    {
+        if (kLedPatterns[i].id == pattern_id)
         {
-            low = (*m_ledPatter).m_timeLowLedPatter;
-            high = (*m_ledPatter).m_timeHighLedPatter;
+            low = kLedPatterns[i].time_low_ms;
+            high = kLedPatterns[i].time_high_ms;
         }
     }
-    
+
     stop();
-    ConfigBlink(low, high);
+    config_blink(low, high);
     start();
+}
+
 }

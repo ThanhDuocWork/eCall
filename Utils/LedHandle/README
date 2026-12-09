@@ -1,13 +1,16 @@
 ///////////////////////////////////////////////////////////////////////
-                    class: LedHandle
+                    class: utils::LedHandle
 ***********************************************************************
 chứa các function có thể control các service của GPIO
 
 // Constructor LedHandle
-#LedHandle(int pin, uint duration)
+#LedHandle(uint8_t pin, GpioDirection hmi_direction, uint64_t duration, bool forever = false, uint64_t time_low = 0, uint64_t time_high = 0, uint64_t time_getting = 0)
     input: 
-        - ID pin: của gpio
+        - pin: ID của gpio
+        - hmi_direction: GpioDirection::OUTPUT (LED) hoặc GpioDirection::INPUT
         - duration: khoảng thời gian muốn sử dụng ID pin
+        - forever: giữ timer chạy sau khi hết duration
+        - time_low, time_high, time_getting: thời gian blink / đọc ban đầu (milliseconds)
     output: sẽ gán ID pin và duration vào hệ thống
 
 // Function
@@ -17,36 +20,31 @@ chứa các function có thể control các service của GPIO
 #void stop();
     stop class LedHandle()
 
-#void pause();
-    dừng timer sau khi timer làm việc xong và đợi start lại
-
-#void ConfigBlink(uint timeLow, uint timeHigh);
+#bool config_blink(uint64_t time_low, uint64_t time_high);
     input:
-        - timeLow: độ rộng xung low
-        - timeHigh: độ rộng cung high
-    output: tính toán cho ID pin blink theo input
+        - time_low: độ rộng xung low
+        - time_high: độ rộng cung high
+    output: tính toán cho ID pin blink theo input, false nếu pin là input
 
-#void ConfigGetting(uint timeGetting);
+#bool config_getting(uint64_t time_getting);
     input:
-        - timeGetting: thời gian giữa 2 lần get value từ port
-    output: tính toán cho ID pin get value theo timer
+        - time_getting: thời gian giữa 2 lần get value từ port
+    output: tính toán cho ID pin get value theo timer, false nếu pin là output
 
-#void TimerTimeOutDuration();
-    sẽ được callback khi timer chạy hết duration
-
-#void print_Time()
-    fuction print time system
-
-#void toggleValue();
-    tính toán 2 trạng thái low và high khác nhau
-
-#void digitalWrite(int pin, bool state);
-    set value cho chân GPIO low hoặc high
-
-#void digitalRead(int pin);
+#GpioValue digital_read();
     get value từ chân GPIO
 
-#void playLedPattern(ENUM_LED_PATTERN ledPattern);
+// Private
+#void pause();
+    được gọi khi timer duration hết: giữ hoặc dừng cả 2 timer tùy theo forever
+
+#void toggle_value();
+    tính toán 2 trạng thái low và high khác nhau
+
+#void digital_write(bool state);
+    set value cho chân GPIO low hoặc high
+
+#void play_led_pattern(LedPatternId pattern_id);
     input:
         - LED_PATTERN_UI_00_01: led sẽ blink 0.5s
         - LED_PATTERN_UI_00_02: led sẽ blink 1s
@@ -54,11 +52,11 @@ chứa các function có thể control các service của GPIO
 
 ***********************************************************************
 #build source with command sample:
--> sudo g++ -pthread Src/LedHandle.cpp Example/TestLedHandle.cpp -I. ../TimerHandler/Src/TimerHandler.cpp -I. ../GpioRaspberryPi/Src/gpioRaspberryPi.cpp -o Example/TestLedHandle
+-> g++ -std=c++11 -Wall -Wextra -pthread -Iinc -I../TimerHandler/inc -I../GpioRaspberryPi/inc -I../Logger/inc Example/TestLedHandle.cpp src/LedHandle.cpp ../TimerHandler/src/TimerHandler.cpp ../GpioRaspberryPi/src/gpioRaspberryPi.cpp ../Logger/src/Logger.cpp -o Example/TestLedHandle
 -> cd Example/
--> ./TestLedHandle
+-> sudo ./TestLedHandle
 
 #build source with Makefile
 -> make
 -> cd Example
--> ./TestLedHandle
+-> sudo ./TestLedHandle

@@ -1,10 +1,10 @@
 ///////////////////////////////////////////////////////////////////////
-                    class: TimerHandler
+                    class: utils::TimerHandler
 ***********************************************************************
-bộ Timer sẽ active một duration, sau khi timeout thì sẽ callback onTimerTimeout()
+bộ Timer sẽ active một duration, sau khi timeout thì sẽ gọi callback được truyền vào constructor
 
 // Constructor TimerHandler
-#TimerHandler(std::function<void()> callback, std::chrono::milliseconds duration)
+#TimerHandler(std::function<void()> callback, uint duration)
     input: 
         - function dùng để callback sau khi timout -> format_type void()
         - thời gian duration -> format_type uint
@@ -17,9 +17,15 @@ bộ Timer sẽ active một duration, sau khi timeout thì sẽ callback onTime
 #void stop()
     dừng bộ timer
 
+#bool is_active() / void set_active(bool active)
+    đọc / đặt cờ active (std::atomic), set_active(false) cho phép thread timer tự kết thúc mà không join
+
+#uint duration() / void set_duration(uint duration)
+    đọc / đặt chu kỳ (std::atomic, milliseconds)
+
 ***********************************************************************
 #build source with command sample:
--> sudo g++ -pthread Src/TimerHandler.cpp Example/TestTimerHandler.cpp -o Example/TestTimerHandler
+-> g++ -std=c++11 -Wall -Wextra -pthread -Iinc -I../Logger/inc Example/TestTimerHandler.cpp src/TimerHandler.cpp ../Logger/src/Logger.cpp -o Example/TestTimerHandler
 -> cd Example/
 -> ./TestTimerHandler
 

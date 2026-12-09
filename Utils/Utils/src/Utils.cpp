@@ -1,8 +1,11 @@
 #include "Utils.h"
 
-// Convert android::String16 to UTF-8
-std::string toString(android::String16 text)
+namespace utils
 {
-    std::string string = android::String8(text).string();
-    return string;
+
+std::string to_std_string(android::String16 text)
+{
+    return std::string(android::String8(text).string());
+}
+
 }

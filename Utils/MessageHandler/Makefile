@@ -1,7 +1,15 @@
-all: test
+CXX = g++
+CXXFLAGS = -std=c++11 -Wall -Wextra -pthread -g
+INCLUDES = -Iinc -I../Logger/inc
+SOURCES = Example/test.cpp src/MessageHandler.cpp ../Logger/src/Logger.cpp
+TARGET = test
 
-test: Example/test.cpp
-	g++ -o test Example/test.cpp Src/MessageHandler.cpp Inc/MessageHandler.h -I. -pthread -g
+.PHONY: all clean
+
+all: $(TARGET)
+
+$(TARGET): $(SOURCES)
+	$(CXX) $(CXXFLAGS) $(INCLUDES) $(SOURCES) -o $@
 
 clean:
-	rm -f test
+	rm -f $(TARGET)
