@@ -1,65 +1,53 @@
 #include "MqttAdapter.h"
-#include "Logger.h"
-namespace EmergencyCall
-{
+#include "JsonPayload.h"
 
-MqttAdapter::MqttAdapter ()
+namespace emergency_call
 {
-    mServiceDeathRecipient = new ServiceDeathRecipient ([this] (const android::wp<android::IBinder> &who) { this->onBinderDied (who); });
+namespace
+{
+constexpr const char* kTopicField = "topic";
+constexpr const char* kMsdField = "msd";
+constexpr const char* kBrokerField = "broker";
+constexpr const char* kEmptyPayload = "{}";
 }
 
-void MqttAdapter::connect (std::string broker)
+MqttAdapter::MqttAdapter() : ServiceAdapter(svc::name::kMqtt, ADAPTER_MQTT)
 {
-    if (mMqttSrv != nullptr)
+}
+
+MqttAdapter& MqttAdapter::get_instance()
+{
+    static MqttAdapter instance;
+    return instance;
+}
+
+int32_t MqttAdapter::publish_msd(const std::string& topic, const std::string& msd)
+{
+    utils::JsonPayload json;
+    json.set(kTopicField, topic);
+    json.set(kMsdField, msd);
+    return request(svc::cmd::kMqttPublishMsd, json.to_string());
+}
+
+int32_t MqttAdapter::connect_broker(const std::string& broker)
+{
+    utils::JsonPayload json;
+    if (!broker.empty())
     {
+        json.set(kBrokerField, broker);
     }
+    return request(svc::cmd::kMqttConnect, json.to_string());
 }
 
-void MqttAdapter::onMqttReceived (std::string topic, std::string data)
+int32_t MqttAdapter::subscribe(const std::string& topic)
 {
-    std::shared_ptr<MqttEventData> mqttEventData = std::make_shared<MqttEventData> (static_cast<uint32_t> (message::ENUM_INTERNAL_MESSAGE::MQTT_EVENT_RECEIVED));
-    mqttEventData->topic = topic;
-    mqttEventData->data  = data;
-    /* Register new event data to handle it at ECall App side */
-    MessageHandler::getInstance ()->addEventData (mqttEventData);
+    utils::JsonPayload json;
+    json.set(kTopicField, topic);
+    return request(svc::cmd::kMqttSubscribe, json.to_string());
 }
 
-void MqttAdapter::registerService ()
+int32_t MqttAdapter::disconnect_broker()
 {
-    /* Get mqtt service */
-    mMqttSrv = android::interface_cast<MqttServiceInterface::IMqttServiceInterface> (
-    android::defaultServiceManager ()->getService (android::String16 (binder_service::BINDER_MQTT_SERVICE_NAME)));
-    if (mMqttSrv != nullptr)
-    {
-        receiver = android::sp<MqttReceiver> (new MqttReceiver (*this));
-        binder   = android::IInterface::asBinder (receiver.get ());
-        mMqttSrv->registerReceiver (binder);
-        android::ProcessState::self ()->startThreadPool ();
-        android::IInterface::asBinder (mMqttSrv.get ())->linkToDeath (mServiceDeathRecipient);
-        printLog_I ("registerService successfully");
-    }
-    else
-    {
-        std::shared_ptr<MqttEventData> audioEventData = std::make_shared<MqttEventData> (static_cast<uint32_t> (message::ENUM_INTERNAL_MESSAGE::MQTT_BINDER_DIED));
-        /* Register new event data to handle it at ECall App side */
-        MessageHandler::getInstance ()->addEventData (audioEventData, 500);
-    }
+    return send_one_way(svc::cmd::kMqttDisconnect, kEmptyPayload);
 }
-
-MqttAdapter *MqttAdapter::getInstance ()
-{
-    static std::shared_ptr<MqttAdapter> instance;
-    if (instance == nullptr)
-    {
-        instance = std::make_shared<MqttAdapter> ();
-    }
-    return instance.get ();
 }
-
-void MqttAdapter::onBinderDied (const android::wp<android::IBinder> &who)
-{
-    printLog_I ("Binder died");
-    std::shared_ptr<MqttEventData> mqttEventData = std::make_shared<MqttEventData> (static_cast<uint32_t> (message::ENUM_INTERNAL_MESSAGE::MQTT_BINDER_DIED));
-    MessageHandler::getInstance ()->addEventData (mqttEventData, 500);
-}
-} // namespace EmergencyCall

@@ -1,63 +1,60 @@
 #include "Logger.h"
 
-// Add log state
-const std::map<LogState, std::string> m_logState =
-{
-    {LogState::ALERT,   "[ALERT]"   },
-    {LogState::CRIT,    "[CRIT]"    },
-    {LogState::DEBUG,   "[DEBUG]"   },
-    {LogState::EMERG,   "[EMERG]"   },
-    {LogState::ERR,     "[ERR]"     },
-    {LogState::INFO,    "[INFO]"    },
-    {LogState::NOTICE,  "[NOTICE]"  },
-    {LogState::WARNING, "[WARNING]" }
-};
+#include <mutex>
 
-void printL(LogState logState, std::string pathSource, std::string funcName, int line, std::string text, ...)
+namespace utils
 {
-    std::string state;
-    std::string messagePatter;
 
-    // Use vsnprintf()
-    char buffer[1000];
+static const size_t kMaxMessageSize = 1000;
+
+static const std::map<LogState, std::string> kLogStateTags = {
+    {LogState::ALERT, "[ALERT]"},   {LogState::CRIT, "[CRIT]"},      {LogState::DEBUG, "[DEBUG]"},
+    {LogState::EMERG, "[EMERG]"},   {LogState::ERR, "[ERR]"},        {LogState::INFO, "[INFO]"},
+    {LogState::NOTICE, "[NOTICE]"}, {LogState::WARNING, "[WARNING]"}};
+
+static std::once_flag syslog_once;
+#ifdef _STD_LOG_
+static std::mutex stdout_mutex;
+#endif
+
+static std::string file_name_of(const std::string& path_source)
+{
+    size_t pos = path_source.find_last_of("/");
+    if (pos == std::string::npos)
+    {
+        return path_source;
+    }
+    return path_source.substr(pos + 1);
+}
+
+void print_log(LogState log_state, std::string path_source, std::string func_name, int line, std::string text, ...)
+{
+    std::string message_body;
+    char buffer[kMaxMessageSize];
     va_list args;
     va_start(args, text);
-    int numChars = vsnprintf(buffer, sizeof(buffer), text.c_str(), args);
+    int num_chars = vsnprintf(buffer, sizeof(buffer), text.c_str(), args);
     va_end(args);
-    if (numChars > 0 && numChars < sizeof(buffer))
+    if (num_chars >= 0)
     {
-        messagePatter = buffer;
+        message_body = buffer;
     }
     else
     {
-        messagePatter = "Error formatting string";
+        message_body = "Error formatting string";
     }
 
-    // Check state log
-    auto it = m_logState.find(logState);
-    state = it->second;
+    const std::string& state = kLogStateTags.find(log_state)->second;
+    std::string message = state + "[" + file_name_of(path_source) + ":" + func_name + "()" + ":" +
+                          std::to_string(line) + "] " + message_body;
+#ifdef _STD_LOG_
+    {
+        std::lock_guard<std::mutex> lock(stdout_mutex);
+        std::cout << message << std::endl;
+    }
+#endif
+    std::call_once(syslog_once, []() { openlog("eCall", LOG_CONS | LOG_PID | LOG_NDELAY, LOG_LOCAL0); });
+    syslog(log_state, "%s", message.c_str());
+}
 
-    // Find and Cut name file
-    std::string fileName;
-    size_t pos = pathSource.find_last_of("/");
-    if(pos == std::string::npos)
-    {
-        fileName = pathSource;
-    }
-    else
-    {
-        fileName = pathSource.substr(pos + 1);
-    }
-    // Handle format a message 
-    std::string messages = state + "[" + fileName + ":" + funcName + "()" + ":" + std::to_string(line) + "] " + messagePatter;
-    #ifdef _STD_LOG_
-    std::cout << messages << std::endl;
-    #else
-    // Create log file with ID name is eCall 
-    openlog("eCall", LOG_CONS | LOG_PID | LOG_NDELAY, LOG_LOCAL0);
-    // Sent log file to system log
-    syslog(logState, "%s", messages.c_str());
-    // Close log file
-    closelog();
-    #endif
 }

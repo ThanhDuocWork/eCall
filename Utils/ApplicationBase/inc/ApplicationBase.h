@@ -2,25 +2,31 @@
 #define _APPLICATION_BASE_H
 #include <stdint.h>
 #include <csignal>
-#include <functional>
-#include <thread>
 #include "IApplication.h"
 #include "Logger.h"
+
+namespace utils
+{
 class ApplicationBase : public IApplication
 {
-    private:
-    int16_t pid;
-    IApplication *mApp;
-    static ApplicationBase *instance;
-    virtual void handleSignal();
-    
-    public:
-    virtual void onCreate () override;
-    virtual void onDestroy () override;
-    virtual void onBootCompleted () override;
-    virtual void onLooper () override;
-    static ApplicationBase *createApplication(IApplication *newApp);
-    void run();
-    static void signalHandler(int sig_num);
+private:
+    IApplication* app_;
+
+public:
+    // Create an application wrapper without an application
+    ApplicationBase();
+    // Log the creation
+    virtual void on_create() override;
+    // Log the destruction
+    virtual void on_destroy() override;
+    // Log the boot completion
+    virtual void on_boot_completed() override;
+    // Return the process application wrapper bound to new_app
+    static ApplicationBase* create_application(IApplication* new_app);
+    // Block SIGINT/SIGTERM, run on_create and on_boot_completed, wait for a signal, then run on_destroy
+    int run();
 };
+
+}
+
 #endif

@@ -3,6 +3,7 @@
 Builds eCall on an x86_64 PC into aarch64 binaries for a Raspberry Pi 4 running Debian 13 (trixie).
 
 Background and explanations: [DOC/Docker.md](../DOC/Docker.md).
+Full build, deploy, run and test steps: [DOC/Build.md](../DOC/Build.md).
 
 ## Requirements
 
@@ -22,8 +23,8 @@ The first run builds the `ecall-pi4` image (about 1 minute). Later runs reuse th
 Output: `output-arm64/package/`
 
 ```
-ECallApp  AudioMgrSrv  HMIMgrSrv  MqttMgrSrv  commander  servicemanager
-libservicebinder.so  libUtils.so  libAudioSrv.so  libHMISrv.so  libMqttSrv.so
+ECallApp  AudioMgrSrv  HMIMgrSrv  MqttMgrSrv  OtaMgrSrv  commander  servicemanager
+libservicebinder.so  libUtils.so  sample.wav
 ```
 
 ## Rebuild the image manually

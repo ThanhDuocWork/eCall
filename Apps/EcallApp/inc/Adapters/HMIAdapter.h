@@ -1,76 +1,22 @@
 #ifndef HMI_ADAPTER_H
 #define HMI_ADAPTER_H
-#include "BnHMIReceiver.h"
-#include "HMIServiceInterface/HMIServiceInterface.h"
-#include "IAdapter.h"
-#include "MessageHandler.h"
-#include "ParameterDef.h"
-#include "ServiceDeathRecipient.h"
-#include <binder/IInterface.h>
-#include <memory.h>
-namespace EmergencyCall
+#include <string>
+
+#include "ServiceAdapter.h"
+
+namespace emergency_call
 {
-class HMIEventData : public EventData
+class HMIAdapter : public ServiceAdapter
 {
-    public:
-    HMIEventData ()
-    : mHMIData (""), EventData (static_cast<uint32_t> (message::ENUM_INTERNAL_MESSAGE::HMI_EVENT_RECEIVED)){
+public:
+    // Return the process wide HMI adapter
+    static HMIAdapter& get_instance();
+    // Send HMI_SET_LED_PATTERN (one-way)
+    int32_t request_led_pattern(const std::string& pattern);
 
-      };
-    HMIEventData (uint32_t messageId) : EventData (messageId)
-    {
-    }
-    ~HMIEventData (){};
-
-    const std::string getData ()
-    {
-        return mHMIData;
-    }
-
-    void setData (const std::string data)
-    {
-        mHMIData = data;
-    }
-
-    private:
-    std::string mHMIData;
+private:
+    // Bind the adapter to its service name
+    HMIAdapter();
 };
-
-
-class HMIAdapter : public IAdapter
-{
-    class HMIReceiver : public ::HMIReceiver::BnHMIReceiver
-    {
-        public:
-        HMIReceiver (HMIAdapter &hmiAdapter) : mParent (hmiAdapter)
-        {
-        }
-        HMIReceiver ()  = delete;
-        ~HMIReceiver () = default;
-        android::binder::Status onHMIReceived (const android::String16 &data)
-        {
-            mParent.onHMIReceived (android::String8 (data).string ());
-            return ::android::binder::Status ();
-        };
-
-        private:
-        HMIAdapter &mParent;
-    };
-
-    public:
-    ~HMIAdapter (){};
-    HMIAdapter ();
-    void registerService ();
-    void requestLedPattern (std::string pattern);
-    void onHMIReceived (std::string data);
-    static HMIAdapter *getInstance ();
-    void onBinderDied (const android::wp<android::IBinder> &who);
-
-    private:
-    android::sp<HMIServiceInterface::IHMIServiceInterface> mHMISrv;
-    android::sp<HMIReceiver> receiver;
-    android::sp<::android::IBinder> binder;
-    android::sp<ServiceDeathRecipient> mServiceDeathRecipient;
-};
-} // namespace EmergencyCall
-#endif /* HMI_ADAPTER_H */
+}
+#endif

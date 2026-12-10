@@ -1,42 +1,55 @@
 #ifndef I_COMMAND_HANDLER
 #define I_COMMAND_HANDLER
-#include <utils/String16.h>
+#include <cstdint>
 #include <iostream>
 #include <memory>
+#include <string>
 #include <vector>
 #include <map>
 
-enum class COMMAND_RESULT : uint32_t
+enum class CommandResult : uint32_t
 {
     OK = 0,
     NG,
     INVALID_INPUT_COMMAND,
-    INVALID_INPUT_FILEPATH,
     INVALID_INPUT_ARG,
-    ERROR_INIT,
-    ERROR_OPEN_DEVICE,
-    ERROR_OPEN_FILE,
-    ERROR_READ_FILE,
+    SERVICE_NOT_FOUND,
+    SEND_FAILED,
+    REJECTED,
+    REMOTE_ERROR,
+    NO_RESPONSE,
+    HELP,
     UNKNOWN
 };
 
 class CommandArg
 {
 public:
-    std::vector<std::string> mArg;
-    uint32_t mArg2;
-    int flag;
+    // Create empty arguments
+    CommandArg() : result_code(0)
+    {
+    }
+    std::vector<std::string> args;
+    int32_t result_code;
+    std::string payload;
+    std::string message;
 };
 
 class ICommandHandler
 {
 public:
-    virtual std::string parseCommand(std::string strRawInput) = 0;
-    virtual CommandArg parseArg(std::string strRawInput) = 0;
-    virtual COMMAND_RESULT executeCommand(std::string strRawInput, std::shared_ptr<CommandArg> arg) = 0;
-    virtual COMMAND_RESULT displayHelp() = 0;
-    
+    // Destroy the handler
+    virtual ~ICommandHandler()
+    {
+    }
+    // Return the command name (third token) of the raw command line
+    virtual std::string parse_command(std::string raw_input) = 0;
+    // Return the arguments (from the fourth token) of the raw command line
+    virtual CommandArg parse_arg(std::string raw_input) = 0;
+    // Run the command and fill arg with the result code, payload and message
+    virtual CommandResult execute_command(std::string command, std::shared_ptr<CommandArg> arg) = 0;
+    // Print the usage of the service commands
+    virtual CommandResult display_help() = 0;
 };
 
-
-#endif /*I_COMMAND_HANDLER*/
+#endif

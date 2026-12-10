@@ -1,153 +1,124 @@
 #include "gpioRaspberryPi.h"
 
-using namespace std;
+#include "Logger.h"
 
-GpioRaspberryPi::GpioRaspberryPi(int Idgpio)
+namespace utils
 {
-    this->Idgpio = Idgpio;
 
-    // Set path file set value gpio
-    linkConfigValue = "/sys/class/gpio/gpio";
-    // Add ID GPIO into link path
-    linkConfigValue += to_string(this->Idgpio);
-    // Add "/value" into link path
-    linkConfigValue += "/value";
+static const char* const kGpioSysfsRoot = "/sys/class/gpio/";
+static const char* const kGpioExportPath = "/sys/class/gpio/export";
+static const char* const kGpioUnexportPath = "/sys/class/gpio/unexport";
+static const useconds_t kSysfsSettleUs = 1000;
 
-    // Path export gpio
-    string linkConfig = "/sys/class/gpio/export";	
-    printf("Link export: %s \n", linkConfig.c_str());
-
-    FILE* fptr;
-    // Open file /sys/class/gpio/export
-    fptr = fopen(linkConfig.c_str(), "w");
-
-    // Check file path /sys/class/gpio/export is correct
-    if (fptr == NULL) {
-        printf("Error!, file path export not correct\n");
-        exit(1);
-    }	    
-    // Enter Id GPIO into file export
-    fprintf(fptr, "%d", Idgpio);
-    fclose(fptr);
-    printf("Export gpio%d success\n\n", Idgpio);
-    usleep(1000);
+GpioRaspberryPi::GpioRaspberryPi(int gpio_id)
+    : gpio_id_(gpio_id), direction_(GpioDirection::INPUT), last_value_(GpioValue::LOW), read_failed_(false),
+      write_failed_(false)
+{
+    value_path_ = std::string(kGpioSysfsRoot) + "gpio" + std::to_string(gpio_id_) + "/value";
+    write_pin_number(kGpioExportPath, "Export");
 }
 
-void GpioRaspberryPi::unExportGpio()
+void GpioRaspberryPi::unexport_gpio()
 {
-    // Path unexport gpio
-    string linkConfig = "/sys/class/gpio/unexport";	
-    printf("Link unexport: %s \n", linkConfig.c_str());
-
-    FILE* fptr;
-    // Open file /sys/class/gpio/export
-    fptr = fopen(linkConfig.c_str(), "w");
-
-    // Check file path /sys/class/gpio/unexport is correct
-    if (fptr == NULL) {
-        printf("Error!, file path unexport not correct\n");
-        exit(1);
-    }	    
-    // Enter Id GPIO into file export
-    fprintf(fptr, "%d", Idgpio);
-    fclose(fptr);
-    printf("Unexport gpio%d success\n\n", Idgpio);
-    usleep(1000);
+    write_pin_number(kGpioUnexportPath, "Unexport");
 }
 
-bool GpioRaspberryPi::setDirection(GPIODIRECTION option)
+void GpioRaspberryPi::write_pin_number(const std::string& control_path, const char* action)
 {
-    this->Option = option;
-    bool reOption;
-    // Path file gpio
-    string linkConfig = "/sys/class/gpio/gpio";
-    // Add ID GPIO into link path
-    linkConfig += to_string(this->Idgpio);
-    // Add "/direction" into link path
-    linkConfig += "/direction";	
-    printf("Link direction: %s \n", linkConfig.c_str());
+    printLog_D("%s gpio%d through %s", action, gpio_id_, control_path.c_str());
+    FILE* file = fopen(control_path.c_str(), "w");
+    if (file == NULL)
+    {
+        printLog_E("%s gpio%d failed: cannot open %s", action, gpio_id_, control_path.c_str());
+        exit(1);
+    }
+    fprintf(file, "%d", gpio_id_);
+    fclose(file);
+    printLog_I("%s gpio%d success", action, gpio_id_);
+    usleep(kSysfsSettleUs);
+}
 
-    FILE* fptr;
-    // Open file /sys/class/gpio/export
-    fptr = fopen(linkConfig.c_str(), "w");    
-    // Check file path /sys/class/gpio/Idgpio/direction is correct
-    if (fptr == NULL) {
-        printf("Error!, port gpio%d have not export \n", Idgpio);
+void GpioRaspberryPi::track_io_state(bool ok, bool& failed, const char* action)
+{
+    if (!ok && !failed)
+    {
+        printLog_E("%s gpio%d value through %s failed", action, gpio_id_, value_path_.c_str());
+    }
+    else if (ok && failed)
+    {
+        printLog_I("%s gpio%d value recovered", action, gpio_id_);
+    }
+    failed = !ok;
+}
+
+bool GpioRaspberryPi::set_direction(GpioDirection direction)
+{
+    direction_ = direction;
+    std::string direction_path = std::string(kGpioSysfsRoot) + "gpio" + std::to_string(gpio_id_) + "/direction";
+    printLog_D("Set direction through %s", direction_path.c_str());
+
+    FILE* file = fopen(direction_path.c_str(), "w");
+    if (file == NULL)
+    {
+        printLog_E("Port gpio%d has not been exported", gpio_id_);
+        return false;
     }
 
-    if (Option == GPIODIRECTION::INPUT)
-    {
-        fprintf(fptr, "%s", "in");
-        reOption = true;
-        printf("GPIO%d direction is INPUT \n\n", Idgpio);
-    }
-    else
-    {
-        fprintf(fptr, "%s", "out");
-        reOption = false;
-        printf("GPIO%d direction is OUTPUT \n\n", Idgpio);
-    }	
-    fclose(fptr);	    
-    return reOption;
+    bool is_input = (direction_ == GpioDirection::INPUT);
+    fprintf(file, "%s", is_input ? "in" : "out");
+    printLog_I("GPIO%d direction is %s", gpio_id_, is_input ? "INPUT" : "OUTPUT");
+    fclose(file);
+    return true;
 }
 
-bool GpioRaspberryPi::setValue(GPIOVALUE value)
+bool GpioRaspberryPi::set_value(GpioValue value)
 {
-    if (Option == GPIODIRECTION::INPUT)
+    if (direction_ == GpioDirection::INPUT)
     {
-        printf("GPIO%d can not controll value because direction is INPUT \n", Idgpio);
+        printLog_E("GPIO%d cannot set a value because its direction is INPUT", gpio_id_);
         exit(1);
     }
 
-    bool reValue;    
-    printf("Link value: %s \n", linkConfigValue.c_str());
-
-    FILE* fptr;    
-    // Open file /sys/class/gpio/export
-    fptr = fopen(linkConfigValue.c_str(), "w");    
-    // Check file path /sys/class/gpio/Idgpio/direction is correct
-    if (fptr == NULL) {
-        printf("Error!, port gpio%d have not export \n", Idgpio);
-    }    
-    if (value == GPIOVALUE::HIGH)
+    FILE* file = fopen(value_path_.c_str(), "w");
+    track_io_state(file != NULL, write_failed_, "Write");
+    if (file == NULL)
     {
-        fprintf(fptr, "%d", 1);
-        reValue = true;
-        printf("GPIO%d value is HIGH \n\n", Idgpio);
+        return false;
     }
-    else
-    {
-        fprintf(fptr, "%d", 0);
-        reValue = false;
-        printf("GPIO%d value is LOW \n\n", Idgpio);
-    }    
-    fclose(fptr);    
-    return reValue;
+    bool is_high = (value == GpioValue::HIGH);
+    fprintf(file, "%d", is_high ? 1 : 0);
+    fclose(file);
+    return true;
 }
 
-GPIOVALUE GpioRaspberryPi::getValue()
+bool GpioRaspberryPi::read_value_file(int& number)
 {
-    if (Option == GPIODIRECTION::OUTPUT)
+    FILE* file = fopen(value_path_.c_str(), "r");
+    if (file == NULL)
     {
-        printf("GPIO%d can not get value because direction is OUTPUT \n", Idgpio);
+        return false;
+    }
+    bool read_ok = (fscanf(file, "%d", &number) == 1);
+    fclose(file);
+    return read_ok;
+}
+
+GpioValue GpioRaspberryPi::get_value()
+{
+    if (direction_ == GpioDirection::OUTPUT)
+    {
+        printLog_E("GPIO%d cannot get a value because its direction is OUTPUT", gpio_id_);
         exit(1);
     }
 
-    int num = 0;  
-    printf("Link value: %s \n", linkConfigValue.c_str());
+    int number = 0;
+    bool read_ok = read_value_file(number);
+    track_io_state(read_ok, read_failed_, "Read");
+    if (read_ok)
+    {
+        last_value_ = (number == 0) ? GpioValue::LOW : GpioValue::HIGH;
+    }
+    return last_value_;
+}
 
-    FILE* fptr;    
-    // Open file /sys/class/gpio/export
-    fptr = fopen(linkConfigValue.c_str(), "r");    
-    // Check file path /sys/class/gpio/Idgpio/direction is correct
-    if (fptr == NULL) {
-        printf("Error!, port gpio%d have not export \n", Idgpio);
-    }    
-    fscanf(fptr, "%d", &num);
-    printf("GPIO%d get value: %d \n\n", Idgpio, num); 
-    fclose(fptr);
-    if(num == 0)
-    {return GPIOVALUE::LOW;}
-    else
-    {return GPIOVALUE::HIGH;}
 }

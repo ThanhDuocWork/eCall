@@ -2,7 +2,7 @@
 	GpioRaspberryPi.h 
 ****************************************************************
 
-class GpioRaspberryPi
+class utils::GpioRaspberryPi
 
 function:
 // Constructor export GPIO
@@ -11,39 +11,42 @@ function:
 	output: function tự config và export của gpio đó
 	
 // Function unexport GPIO
-#void unExportGpio();
+#void unexport_gpio();
 	input: lấy ID GPIO từ constructor khởi tạo ở trên
 	output: function tự config và unexport của gpio đó
 	
 // Function set direction for GPIO
-#bool setDirection(GPIODIRECTION option);
+#bool set_direction(GpioDirection direction);
 	input: 
 		- lấy ID GPIO từ constructor khởi tạo ở trên
-		- option: INPUT hoặc OUTPUT kiểu dữ liệu enum GPIODIRECTION
+		- direction: INPUT hoặc OUTPUT kiểu dữ liệu enum GpioDirection
 	output: function tự config direction của gpio đã chọn là INPUT hoặc OUTPUT
+			return true khi ghi được file direction, false (và log lỗi) khi không mở được file
 	
 // Function set value for GPIO
-#bool setValue(GPIOVALUE value);
+#bool set_value(GpioValue value);
 	input: 
 		- lấy ID GPIO từ constructor khởi tạo ở trên
-		- vlaue: HIGH hoặc LOW kiểu dữ liệu enum GPIOVALUE
+		- vlaue: HIGH hoặc LOW kiểu dữ liệu enum GpioValue
 	output: function set gpio đã chọn là 'mức cao' hoặc 'mức thấp' đối với direction OUTPUT
 			và 'báo lỗi' khi direction INPUT
+			return true khi ghi được file value, false khi không mở được file (chỉ log lần lỗi đầu và lần phục hồi)
 
 // Function get value for GPIO
-#bool getValue(GPIOVALUE value);
+#GpioValue get_value();
 	input: 
 	output: đọc giá trị low hoặc high từ port gpio
+			khi không đọc được file value thì trả về giá trị đọc được lần trước (mặc định LOW)
 			
 ****************************************************************
 
 Lệnh thường gặp
 #tạo mở file: sudo nano [filename.format]
-#build source: sudo g++ Example/TestGpio.cpp Src/gpioRaspberryPi.cpp -o Example/TestGpio
-#chạy combiler: ./Test-GPIO
+#build source: g++ -std=c++11 -Wall -Wextra -pthread -Iinc -I../Logger/inc Example/TestGpio.cpp src/gpioRaspberryPi.cpp ../Logger/src/Logger.cpp -o Example/TestGpio
+#chạy combiler: sudo ./Example/TestGpio
 
 ****************************************************************
 //build makefile
 1. make
 2. cd Example/
-3. ./TestGpio
+3. sudo ./TestGpio

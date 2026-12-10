@@ -1,108 +1,137 @@
 #include "Button.h"
 
-// Constructor and Config state time press
-Button::Button(int64_t pinButton, int64_t timeShort, int64_t timeLong, int64_t timeStuck) 
-    : handleActive(false), gpioRaspberryPi(pinButton)
-{
-    this->timeShortPress = timeShort;
-    this->timeLongPress = timeLong;
-    this->timeStuckPress = timeStuck;
+#include "Logger.h"
 
-    // Set direction for port gpio
-    gpioRaspberryPi.setDirection(GPIODIRECTION::INPUT);
+namespace utils
+{
+
+static const int64_t kPollIntervalMs = 100;
+
+Button::Button(int64_t pin_button, int64_t time_short, int64_t time_long, int64_t time_stuck)
+    : handle_active_(false), time_short_press_(time_short), time_long_press_(time_long), time_stuck_press_(time_stuck),
+      pull_control_(GpioValue::LOW), gpio_(pin_button)
+{
+    if (!gpio_.set_direction(GpioDirection::INPUT))
+    {
+        printLog_E("Button pin %d direction not configured", static_cast<int>(pin_button));
+    }
 }
 
 Button::~Button()
 {
-    // Unexport gpio
-    gpioRaspberryPi.unExportGpio();
+    stop_handle();
+    gpio_.unexport_gpio();
 }
 
-void Button::startHandle() 
+void Button::start_handle()
 {
-    if (!handleActive) {
-        handleActive = true;
-        eventThread = std::thread([this](){
-            std::chrono::steady_clock::time_point startPress;
-            std::chrono::steady_clock::time_point continuePress;
-            bool isFirstPress = false;
-            bool shortPressDone = false;
-            bool longPressDone = false;
-            bool stuckPressDone = false;
-
-            while(handleActive){
-                std::this_thread::sleep_for(std::chrono::milliseconds(100));
-                GPIOVALUE valueInput = gpioRaspberryPi.getValue();
-
-                // check first press
-                if(valueInput == pullContr && !isFirstPress){
-                    startPress = std::chrono::steady_clock::now();
-                    press();
-                    isFirstPress = true;
-                }
-                // check is on hold
-                else if(valueInput == pullContr && isFirstPress){
-                    continuePress = std::chrono::steady_clock::now();
-                }
-                // check release
-                else if(valueInput != pullContr && isFirstPress){
-                    release();
-                    // reset time press
-                    startPress = std::chrono::steady_clock::now();
-                    // reset press state is first
-                    isFirstPress = false;
-                    shortPressDone = false;
-                    longPressDone = false;
-                    stuckPressDone = false;
-                }
-
-                // check time press
-                auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(continuePress - startPress).count();
-                if(elapsed >= timeShortPress && !shortPressDone) {
-                    shortPress();
-                    shortPressDone = true;
-                }else if(elapsed >= timeLongPress && !longPressDone) {
-                    longPress(); 
-                    longPressDone = true;
-                }else if(elapsed >= timeStuckPress && !stuckPressDone) {
-                    stuck(); 
-                    stuckPressDone = true;
-                }
-            } 
-        });
+    if (!handle_active_)
+    {
+        handle_active_ = true;
+        event_thread_ = std::thread([this]() { poll_loop(); });
     }
 }
 
-void Button::stopHandle()
+void Button::poll_loop()
 {
-    handleActive = false;
-    if (eventThread.joinable()) {
-        eventThread.join();
+    PressState state = PressState();
+    while (handle_active_)
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(kPollIntervalMs));
+        update_press_state(gpio_.get_value(), state);
+        raise_timed_events(state);
     }
 }
 
-bool Button::pullUpDnControll(GPIOVALUE pullContr)
+void Button::update_press_state(GpioValue value, PressState& state)
 {
-    this->pullContr = pullContr;
-    return pullContr;
+    bool pressed = (value == pull_control_);
+    if (pressed && !state.is_first_press)
+    {
+        state.start_press = std::chrono::steady_clock::now();
+        press();
+        state.is_first_press = true;
+    }
+    else if (pressed && state.is_first_press)
+    {
+        state.continue_press = std::chrono::steady_clock::now();
+    }
+    else if (!pressed && state.is_first_press)
+    {
+        release();
+        state.start_press = std::chrono::steady_clock::now();
+        state.is_first_press = false;
+        state.short_press_done = false;
+        state.long_press_done = false;
+        state.stuck_press_done = false;
+    }
 }
 
-void Button::press() {
-    std::cout << "Press Event" << std::endl;
+void Button::raise_timed_events(PressState& state)
+{
+    auto elapsed =
+        std::chrono::duration_cast<std::chrono::milliseconds>(state.continue_press - state.start_press).count();
+    if (elapsed >= time_short_press_ && !state.short_press_done)
+    {
+        short_press();
+        state.short_press_done = true;
+    }
+    else if (elapsed >= time_long_press_ && !state.long_press_done)
+    {
+        long_press();
+        state.long_press_done = true;
+    }
+    else if (elapsed >= time_stuck_press_ && !state.stuck_press_done)
+    {
+        stuck();
+        state.stuck_press_done = true;
+    }
 }
 
-void Button::release() {
-    std::cout << "Release Event" << std::endl;
+void Button::stop_handle()
+{
+    handle_active_ = false;
+    if (!event_thread_.joinable())
+    {
+        return;
+    }
+    if (event_thread_.get_id() == std::this_thread::get_id())
+    {
+        event_thread_.detach();
+        return;
+    }
+    event_thread_.join();
 }
 
-void Button::shortPress() {
-    std::cout << "Short Press Event" << std::endl;
+bool Button::pull_up_down_control(GpioValue pull_control)
+{
+    pull_control_ = pull_control;
+    return pull_control;
 }
 
-void Button::longPress() {
-    std::cout << "Long Press Event" << std::endl;
+void Button::press()
+{
+    printLog_I("Press Event");
 }
 
-void Button::stuck() {
-    std::cout << "Stuck Event" << std::endl;
+void Button::release()
+{
+    printLog_I("Release Event");
+}
+
+void Button::short_press()
+{
+    printLog_I("Short Press Event");
+}
+
+void Button::long_press()
+{
+    printLog_I("Long Press Event");
+}
+
+void Button::stuck()
+{
+    printLog_I("Stuck Event");
+}
+
 }
