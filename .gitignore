@@ -19,6 +19,8 @@ Services/servicemanager/driver/binder/.tmp_versions/
 
 #Project configurations
 .vscode/
+.claude/
 
 #Do not add output
 output/
+output-arm64/
