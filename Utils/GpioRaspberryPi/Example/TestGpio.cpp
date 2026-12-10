@@ -1,20 +1,25 @@
-#include "../Inc/gpioRaspberryPi.h"
+#include "../inc/gpioRaspberryPi.h"
+
+using utils::GpioDirection;
+using utils::GpioRaspberryPi;
+using utils::GpioValue;
 
 int main()
 {
-    GpioRaspberryPi m_gpioRaspberryPiPort20(20);
-    GpioRaspberryPi m_gpioRaspberryPiPort21(21);
-    m_gpioRaspberryPiPort20.setDirection(GPIODIRECTION::OUTPUT);
-    m_gpioRaspberryPiPort21.setDirection(GPIODIRECTION::OUTPUT);    
-    while (1) {
-        m_gpioRaspberryPiPort20.setValue(GPIOVALUE::HIGH);
+    GpioRaspberryPi gpio_port20(20);
+    GpioRaspberryPi gpio_port21(21);
+    gpio_port20.set_direction(GpioDirection::OUTPUT);
+    gpio_port21.set_direction(GpioDirection::OUTPUT);
+    while (1)
+    {
+        gpio_port20.set_value(GpioValue::HIGH);
         usleep(1000000);
-        m_gpioRaspberryPiPort20.setValue(GPIOVALUE::LOW);
+        gpio_port20.set_value(GpioValue::LOW);
         usleep(1000000);
-        m_gpioRaspberryPiPort21.setValue(GPIOVALUE::HIGH);
+        gpio_port21.set_value(GpioValue::HIGH);
         usleep(1000000);
-        m_gpioRaspberryPiPort21.setValue(GPIOVALUE::LOW);
+        gpio_port21.set_value(GpioValue::LOW);
         usleep(1000000);
-    }	
+    }
     return 0;
 }

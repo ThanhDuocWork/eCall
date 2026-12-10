@@ -1,40 +1,34 @@
 #ifndef ISTATE_H
 #define ISTATE_H
-#include "Logger.h"
 #include <cstdint>
-#include <iostream>
-#include <map>
 
-enum eState : uint32_t
+#include "MessageHandler.h"
+
+namespace emergency_call
 {
-    eState_IDLE = 0,
-    eState_CancelTimer,
-    eState_Center,
-    eState_ActiveData,
-    eState_NonActiveData,
-};
-
-const std::map<eState, std::string> stateStringName{ { eState_IDLE, "eState_IDLE" }, { eState_CancelTimer, "eState_CancelTimer" },
-    { eState_Center, "eState_Center" }, { eState_ActiveData, "eState_ActiveData" }, { eState_NonActiveData, "eState_NonActiveData" } };
-
 class IState
 {
-    private:
-    eState currentState;
-
-    public:
-    virtual void handleAction ()    = 0;
-    virtual void preEnterState ()   = 0;
-    virtual void preReleaseState () = 0;
-    virtual eState getStateID ()    = 0;
-    void setState (eState newState)
+public:
+    // Destroy the state
+    virtual ~IState()
     {
-        this->currentState = newState;
     }
-    eState getState ()
+    // Return the state id
+    virtual int32_t id() const = 0;
+    // Return the state name for logs
+    virtual const char* name() const = 0;
+    // Run the entry action
+    virtual void on_enter() = 0;
+    // Run the exit action
+    virtual void on_exit() = 0;
+    // Handle an event, returns the next state id or id() to stay
+    virtual int32_t on_event(const utils::EventData& event) = 0;
+    // Return a state to move to right after on_enter, or id() to stay
+    virtual int32_t completion_target() const
     {
-        return this->currentState;
+        return id();
     }
 };
+}
 
 #endif

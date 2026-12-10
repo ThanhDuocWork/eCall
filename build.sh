@@ -182,18 +182,8 @@ CUR_PWD=`pwd`
 cd Tools/Commander/src/
 python3 gen.py
 cd $CUR_PWD
-#Generate source code for Audio Service
-cd Services/AudioSrv/AudioServiceInterface
-mkdir -p inc
-make
-cd $CUR_PWD
-#Generate source code for HMI Service
-cd Services/HMISrv/HMIServiceInterface
-mkdir -p inc
-make
-cd $CUR_PWD
-#Generate source code for MQTT Service
-cd Services/MqttSrv/MqttServiceInterface
+#Generate source code for the shared Binder interface used by every service
+cd Services/Common/ServiceInterface
 mkdir -p inc
 make
 cd $CUR_PWD
@@ -241,6 +231,8 @@ cp ${OUTPUT_DIR}Services/AudioSrv/AudioMgrSrv/AudioMgrSrv $PACKAGE_DIR
 cp ${OUTPUT_DIR}Services/AudioSrv/AudioMgrSrv/AudioMgrSrv $PACKAGE_DIR
 cp ${OUTPUT_DIR}Services/HMISrv/HMIMgrSrv/HMIMgrSrv $PACKAGE_DIR
 cp ${OUTPUT_DIR}Services/MqttSrv/MqttMgrSrv/MqttMgrSrv $PACKAGE_DIR
+cp ${OUTPUT_DIR}Services/OtaSrv/OtaMgrSrv/OtaMgrSrv $PACKAGE_DIR
+cp Apps/EcallApp/sample.wav $PACKAGE_DIR
 if [ $TARGET = "pi4" ];then
     cp ${OUTPUT_DIR}servicemanager $PACKAGE_DIR
     cp ${OUTPUT_DIR}Tools/Commander/commander $PACKAGE_DIR

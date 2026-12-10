@@ -1,112 +1,75 @@
 #include "../inc/PlayAudio.h"
 
-FLAG_AUDIO PlayAudio::openDevice ()
+namespace
 {
-    err = snd_pcm_open (&pcm_handle, nameHardware, SND_PCM_STREAM_PLAYBACK, 0);
-    if (err < 0)
+const char* const kHardwareName = "hw:1,0";
+const unsigned int kChannelCount = 2;
+
+bool alsa_call_ok(int error, const char* action)
+{
+    if (error < 0)
     {
-        cerr << "Can't open sound device: " << snd_strerror (err) << endl;
-        return FLAG_AUDIO::ERROR_OPEN_DEVICE;
+        printLog_E("Init: cannot %s (%s)", action, snd_strerror(error));
+        return false;
     }
-    return FLAG_AUDIO::OK;
+    return true;
+}
 }
 
-FLAG_AUDIO PlayAudio::allocateHardware ()
+AudioFlag PlayAudio::open_device()
 {
-    err = snd_pcm_hw_params_malloc (&hw_params);
-    if (err < 0)
+    int error = snd_pcm_open(&pcm_handle_, kHardwareName, SND_PCM_STREAM_PLAYBACK, 0);
+    if (error < 0)
     {
-        cerr << "Init: cannot allocate hardware parameter structure (" << snd_strerror (err) << ")" << endl;
-        return FLAG_AUDIO::ERROR_INIT;
+        printLog_E("Can't open sound device: %s", snd_strerror(error));
+        return AudioFlag::ERROR_OPEN_DEVICE;
     }
-    err = snd_pcm_hw_params_any (pcm_handle, hw_params);
-    if (err < 0)
-    {
-        cerr << "Init: cannot allocate hardware parameter structure (" << snd_strerror (err) << ")" << endl;
-        return FLAG_AUDIO::ERROR_INIT;
-    }
-    err = snd_pcm_hw_params_set_access (pcm_handle, hw_params, SND_PCM_ACCESS_RW_INTERLEAVED);
-    if (err < 0)
-    {
-        cerr << "Init: cannot set access type (" << snd_strerror (err) << ")" << endl;
-        return FLAG_AUDIO::ERROR_INIT;
-    }
-    err = snd_pcm_hw_params_set_format (pcm_handle, hw_params, SND_PCM_FORMAT_S16_LE);
-    if (err < 0)
-    {
-        cerr << "Init: cannot set sample format (" << snd_strerror (err) << ")" << endl;
-        return FLAG_AUDIO::ERROR_INIT;
-    }
-    err = snd_pcm_hw_params_set_channels (pcm_handle, hw_params, 2);
-    if (err < 0)
-    {
-        cerr << "Init: cannot set channel count (" << snd_strerror (err) << ")" << endl;
-        return FLAG_AUDIO::ERROR_INIT;
-    }
-    err = snd_pcm_hw_params_set_rate_near (pcm_handle, hw_params, &rate, 0);
-    if (err < 0)
-    {
-        cerr << "Init: cannot set sample rate to 44100. (" << snd_strerror (err) << ")" << endl;
-        return FLAG_AUDIO::ERROR_INIT;
-    }
-    err = snd_pcm_hw_params (pcm_handle, hw_params);
-    if (err < 0)
-    {
-        cerr << "Init: cannot set parameters (" << snd_strerror (err) << ")" << endl;
-        return FLAG_AUDIO::ERROR_INIT;
-    }
-    return FLAG_AUDIO::OK;
+    return AudioFlag::OK;
 }
 
-FLAG_AUDIO PlayAudio::openFileWav (const char *wavFile)
+AudioFlag PlayAudio::allocate_hardware()
 {
-    wav_file = fopen (wavFile, "r");
-    if (!wav_file)
+    bool ok =
+        alsa_call_ok(snd_pcm_hw_params_malloc(&hw_params_), "allocate hardware parameter structure") &&
+        alsa_call_ok(snd_pcm_hw_params_any(pcm_handle_, hw_params_), "allocate hardware parameter structure") &&
+        alsa_call_ok(snd_pcm_hw_params_set_access(pcm_handle_, hw_params_, SND_PCM_ACCESS_RW_INTERLEAVED),
+                     "set access type") &&
+        alsa_call_ok(snd_pcm_hw_params_set_format(pcm_handle_, hw_params_, SND_PCM_FORMAT_S16_LE),
+                     "set sample format") &&
+        alsa_call_ok(snd_pcm_hw_params_set_channels(pcm_handle_, hw_params_, kChannelCount), "set channel count") &&
+        alsa_call_ok(snd_pcm_hw_params_set_rate_near(pcm_handle_, hw_params_, &rate_, 0), "set sample rate") &&
+        alsa_call_ok(snd_pcm_hw_params(pcm_handle_, hw_params_), "set parameters");
+    return ok ? AudioFlag::OK : AudioFlag::ERROR_INIT;
+}
+
+AudioFlag PlayAudio::open_file_wav(const char* wav_file)
+{
+    wav_file_ = fopen(wav_file, "r");
+    if (!wav_file_)
     {
-        cerr << "Can't open " << wavFile << " file" << endl;
-        return FLAG_AUDIO::ERROR_OPEN_FILE;
+        printLog_E("Can't open %s file", wav_file);
+        return AudioFlag::ERROR_OPEN_FILE;
     }
-    return FLAG_AUDIO::OK;
+    return AudioFlag::OK;
 }
 
-void PlayAudio::playAudio ()
+void PlayAudio::play_audio()
 {
-    char buffer[4096];
-    flagStop = false;
-    cout << "Play audio " << endl;
-    PlayStateChanged (FLAG_AUDIO::OK_PLAY);
-
-    //----------------------------------------------------------------
-    // while (fread(buffer, 1, sizeof(buffer), wav_file) > 0 && flagStop == false) {
-    //     err = snd_pcm_writei(pcm_handle, buffer, sizeof(buffer) / 4);
-    //     if (err == -EPIPE) {
-    //         snd_pcm_prepare(pcm_handle);
-    //     } else if (err < 0) {
-    //         cerr << "Error when read wav file "<< snd_strerror(err) << endl;
-    //         return;
-    //     }
-    // }
-    // fclose(wav_file);
-    // PlayStateChanged(FLAG_AUDIO::OK_STOP);
-    // snd_pcm_close(pcm_handle);
-
-    //----------------------------------------------------------------
-
-    //----------------------------------------------------------------
-    printLog_I ("Play audio success");
-    PlayStateChanged (FLAG_AUDIO::OK_STOP);
-    //----------------------------------------------------------------
-
-    flagStop = true;
+    flag_stop_ = false;
+    printLog_I("Play audio");
+    play_state_changed(AudioFlag::OK_PLAY);
+    printLog_I("Play audio success");
+    play_state_changed(AudioFlag::OK_STOP);
+    flag_stop_ = true;
 }
 
-void PlayAudio::stopAudio ()
+void PlayAudio::stop_audio()
 {
-    printLog_I ("Stop audio");
-    flagStop = true;
+    printLog_I("Stop audio");
+    flag_stop_ = true;
 }
 
-bool PlayAudio::getFlagStop ()
+bool PlayAudio::get_flag_stop()
 {
-    return flagStop;
+    return flag_stop_;
 }

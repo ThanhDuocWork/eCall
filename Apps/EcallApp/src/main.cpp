@@ -1,12 +1,19 @@
-#include "ECallApp.h"
-#include <chrono>
-#include <iostream>
-#include <thread>
+#include <unistd.h>
 
-int main(int argc, char *argv[])
+#include <cstdio>
+#include <iostream>
+
+#include "ECallApp.h"
+
+int main(int argc, char* argv[])
 {
+    (void)argc;
+    (void)argv;
     printLog_I("Start ECall Application");
-    ApplicationBase *eCallApplication = ApplicationBase::createApplication(new ECallApp());
-    eCallApplication->run();
-    return 0;
+    utils::ApplicationBase* ecall_application = utils::ApplicationBase::create_application(new ECallApp());
+    int exit_code = ecall_application->run();
+    printLog_I("ECall Application exits with %d", exit_code);
+    std::cout.flush();
+    std::fflush(stdout);
+    _exit(exit_code);
 }

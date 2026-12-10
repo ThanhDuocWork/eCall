@@ -3,15 +3,17 @@
 #include <stdlib.h>
 #include <string>
 #include <unistd.h>
-using namespace std;
 
-enum GPIOVALUE
+namespace utils
+{
+
+enum GpioValue
 {
     LOW,
     HIGH
 };
 
-enum GPIODIRECTION
+enum GpioDirection
 {
     INPUT,
     OUTPUT
@@ -20,29 +22,34 @@ enum GPIODIRECTION
 class GpioRaspberryPi
 {
 public:
-    // Constructor
     GpioRaspberryPi() = delete;
-    // Destructor
+    // Destroy the handle without unexporting the pin
     ~GpioRaspberryPi() = default;
-
-    // Constructor export GPIO
-    GpioRaspberryPi(int Idgpio);
-	    
-    // Function unexport GPIO
-    void unExportGpio();
-
-    // Function set direction for GPIO
-    bool setDirection(GPIODIRECTION option);
-        
-    // Function set value for GPIO
-    bool setValue(GPIOVALUE value);
-
-    // Function get value for GPIO
-    GPIOVALUE getValue();
+    // Export the GPIO pin gpio_id through sysfs, exit the process on failure
+    GpioRaspberryPi(int gpio_id);
+    // Unexport the GPIO pin through sysfs, exit the process on failure
+    void unexport_gpio();
+    // Set the pin direction, false when the sysfs direction file cannot be written
+    bool set_direction(GpioDirection direction);
+    // Write the pin value, false when the value file cannot be written, exit the process when the pin is an input
+    bool set_value(GpioValue value);
+    // Read the pin value, the last value read when the value file cannot be read, exit the process when the pin is an output
+    GpioValue get_value();
 
 private:
-    int Idgpio; //ID port gpio
-    GPIODIRECTION Option;
-    string linkConfigValue;
+    // Write the pin number into a sysfs control file such as export or unexport, exit the process on failure
+    void write_pin_number(const std::string& control_path, const char* action);
+    // Read one integer from the value file, false on failure
+    bool read_value_file(int& number);
+    // Log the first failure and the recovery of a value file access, failed holds the previous state
+    void track_io_state(bool ok, bool& failed, const char* action);
 
+    int gpio_id_;
+    GpioDirection direction_;
+    std::string value_path_;
+    GpioValue last_value_;
+    bool read_failed_;
+    bool write_failed_;
 };
+
+}

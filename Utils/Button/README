@@ -1,28 +1,29 @@
 ***************************************************************************************************
-=======================================  class Button(){}  =======================================
+===================================  class utils::Button(){}  ====================================
 ***************************************************************************************************
 
 // func member of class
-# Constructor Button(int pinButton, int timeShort = 200, int timeLong = 2000, int timeStuck = 5000)
+# Constructor Button(int64_t pin_button, int64_t time_short = kDefaultShortPressMs, int64_t time_long = kDefaultLongPressMs, int64_t time_stuck = kDefaultStuckPressMs)
     => khi khởi tạo một member sẽ cấu hình export và set input pin gpio cho chân button
-    => có thể set thời gian cho event press (timeShortPress, timeLongPress, timeStuck)
-        -> default là timeShortPress = 200 miliseconds
-        -> default là timeLongPress = 2 seconds
-        -> default là timeStuck = 5 seconds
+    => có thể set thời gian cho event press (time_short, time_long, time_stuck)
+        -> default là time_short = kDefaultShortPressMs = 200 miliseconds
+        -> default là time_long = kDefaultLongPressMs = 2 seconds
+        -> default là time_stuck = kDefaultStuckPressMs = 5 seconds
 
 # Destructor ~Button()
-    => sau khi ra khỏi scope unexport pin gpio 
+    => gọi stop_handle() (dừng và join thread polling) rồi unexport pin gpio
+    => class kế thừa nên gọi stop_handle() trong destructor của mình trước, để thread không gọi event khi object đang bị huỷ
 
-# void startHandle()
+# void start_handle()
     => bắt đầu handle button
     => handle các event press, release, short press, long press, struck
 
-# void stopHandle()
-    => dừng handle button
+# void stop_handle()
+    => dừng handle button và join thread polling (detach nếu được gọi từ chính thread polling)
 
-# bool pullUpDnControll(GPIOVALUE pullContr = GPIOVALUE::LOW);
+# bool pull_up_down_control(GpioValue pull_control = GpioValue::LOW);
     => dùng để cấu hình button là tích cực mức cao hay mức thấp
-    => default khi không set là button tích cực mức thấp
+    => default khi không set là button tích cực mức thấp (pull_control_ khởi tạo là GpioValue::LOW)
         -> func sẽ return về  false khi set tích cực mức thấp 
         -> func sẽ return về  true khi set tích cực mức cao
 
@@ -36,16 +37,16 @@
     => dùng để bắt event khi button được nhả ra 
     => khi có event nhả từ button -> event này được call
 
-# virtual void shortPress()
-    => để có thể  override và bắt event shortPress từ class khác
+# virtual void short_press()
+    => để có thể  override và bắt event short_press từ class khác
 
-# virtual void longPress()
-    => để có thể  override và bắt event longPress từ class khác
+# virtual void long_press()
+    => để có thể  override và bắt event long_press từ class khác
 
 # virtual void stuck()
     => để có thể  override và bắt event stuck từ class khác
 
 # build source
-    sudo g++ -pthread Src/Button.cpp Example/TestButton.cpp -I. ../GpioRaspberryPi/Src/gpioRaspberryPi.cpp -o Example/TestButton
+    g++ -std=c++11 -Wall -Wextra -pthread -Iinc -I../GpioRaspberryPi/inc -I../Logger/inc Example/TestButton.cpp src/Button.cpp ../GpioRaspberryPi/src/gpioRaspberryPi.cpp ../Logger/src/Logger.cpp -o Example/TestButton
     cd Example/
-    ./TestButton
+    sudo ./TestButton

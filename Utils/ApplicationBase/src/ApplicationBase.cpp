@@ -1,52 +1,53 @@
 #include "ApplicationBase.h"
+#include "SignalWaiter.h"
 
-ApplicationBase *ApplicationBase::instance = nullptr;
+namespace utils
+{
 
-void ApplicationBase::onCreate ()
+ApplicationBase::ApplicationBase() : app_(nullptr)
+{
+}
+
+void ApplicationBase::on_create()
 {
     printLog_I("Create Application");
 }
 
-void ApplicationBase::onDestroy ()
+void ApplicationBase::on_destroy()
 {
     printLog_I("Destroy Application");
 }
 
-void ApplicationBase::onBootCompleted ()
+void ApplicationBase::on_boot_completed()
 {
     printLog_I("Boot Completed");
 }
 
-void ApplicationBase::onLooper ()
+ApplicationBase* ApplicationBase::create_application(IApplication* new_app)
 {
-}
-
-void ApplicationBase::handleSignal()
-{
-    instance = this;
-    std::signal(SIGINT, signalHandler);
-}
-
-void ApplicationBase::signalHandler(int sig_num)
-{
-    instance->mApp->onDestroy();
-    exit(0);
-}
-
-ApplicationBase *ApplicationBase::createApplication(IApplication *newApp)
-{
-    static ApplicationBase *app = new ApplicationBase();
-    app->mApp = newApp;
+    static ApplicationBase* app = new ApplicationBase();
+    app->app_ = new_app;
     return app;
 }
 
-void ApplicationBase::run()
+int ApplicationBase::run()
 {
-    handleSignal();
-    mApp->onCreate();
-    mApp->onBootCompleted();
-    while (true)
+    if (app_ == nullptr)
     {
-        mApp->onLooper();
+        printLog_E("No application to run");
+        return 1;
     }
+    sigset_t signals;
+    if (!block_termination_signals(signals))
+    {
+        return 1;
+    }
+    app_->on_create();
+    app_->on_boot_completed();
+    int sig = wait_termination_signal(signals);
+    printLog_I("Received signal %d, shutting down", sig);
+    app_->on_destroy();
+    return sig < 0 ? 1 : 0;
+}
+
 }
