@@ -1,6 +1,11 @@
 #include "ApplicationBase.h"
 #include "SignalWaiter.h"
 
+namespace
+{
+const char* const kLogTag = "ApplicationBase";
+}
+
 namespace utils
 {
 

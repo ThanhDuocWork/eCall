@@ -9,6 +9,11 @@
 
 #include "Logger.h"
 
+namespace
+{
+const char* const kLogTag = "UartPort";
+}
+
 namespace ota
 {
 namespace
@@ -33,20 +38,20 @@ bool configure_termios(int fd, const std::string& device, utils::LogState fail_l
     struct termios tty;
     if (tcgetattr(fd, &tty) != 0)
     {
-        utils::print_log(fail_level, __FILE__, __func__, __LINE__, "tcgetattr %s failed: %s", device.c_str(),
+        utils::print_log(fail_level, kLogTag, __func__, __LINE__, "tcgetattr %s failed: %s", device.c_str(),
                          strerror(errno));
         return false;
     }
     make_raw_8n1(tty);
     if (cfsetispeed(&tty, B115200) != 0 || cfsetospeed(&tty, B115200) != 0)
     {
-        utils::print_log(fail_level, __FILE__, __func__, __LINE__, "Set baudrate on %s failed: %s", device.c_str(),
+        utils::print_log(fail_level, kLogTag, __func__, __LINE__, "Set baudrate on %s failed: %s", device.c_str(),
                          strerror(errno));
         return false;
     }
     if (tcsetattr(fd, TCSANOW, &tty) != 0)
     {
-        utils::print_log(fail_level, __FILE__, __func__, __LINE__, "tcsetattr %s failed: %s", device.c_str(),
+        utils::print_log(fail_level, kLogTag, __func__, __LINE__, "tcsetattr %s failed: %s", device.c_str(),
                          strerror(errno));
         return false;
     }
@@ -173,7 +178,7 @@ bool UartPort::open(const std::string& device)
     int fd = ::open(device.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
     if (fd < 0)
     {
-        utils::print_log(fail_level, __FILE__, __func__, __LINE__, "Open %s failed: %s", device.c_str(),
+        utils::print_log(fail_level, kLogTag, __func__, __LINE__, "Open %s failed: %s", device.c_str(),
                          strerror(errno));
         open_fail_logged_ = true;
         return false;

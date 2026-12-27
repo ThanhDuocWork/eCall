@@ -11,6 +11,8 @@ Applies to all project code. Existing code is converted layer by layer (see `pla
 
 - Header: `Utils/Logger/inc/Logger.h`. Implementation: `Utils/Logger/src/Logger.cpp`.
 - Macros: `printLog_EM`, `printLog_A`, `printLog_C`, `printLog_E`, `printLog_W`, `printLog_N`, `printLog_I`, `printLog_D` (syslog levels EMERG … DEBUG).
+- Line format: `[I][OtaMgrSrv 5304 , 5310] [OtaMgrSrv][send_attempt:375] message` = `[level letter][process pid , tid] [tag][function:line] message`. Level letters: M A C E W N I D (EMERG … DEBUG).
+- Tag: every `.cpp` that logs declares, right after its includes, `namespace { const char* const kLogTag = "StateMachine"; }` (file name without extension; `main.cpp` uses `"Main"`). A header that logs gives its class `static constexpr const char* kLogTag = "ClassName";`. A file without `kLogTag` fails to compile.
 - Output: always syslog with tag `eCall` (`LOG_LOCAL0`); also stdout in the debug build (`-D_STD_LOG_`).
 - printf-style format: pass `std::string` as `.c_str()`. One message is truncated at ~1000 bytes.
 - Read logs on the Pi: `journalctl -t eCall`; copy to the PC with `Tools/pi-logs.sh`.

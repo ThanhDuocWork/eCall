@@ -4,6 +4,11 @@
 #include "Logger.h"
 #include "ServiceDef.h"
 
+namespace
+{
+const char* const kLogTag = "McuStatus";
+}
+
 namespace emergency_call
 {
 namespace

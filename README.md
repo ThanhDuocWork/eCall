@@ -88,11 +88,11 @@ Link refer:
    - Keys are read from stdin, not from a GPIO button (`utils::Button` is not used by `HMIMgrSrv`).
    - HMI_SET_LED_PATTERN (531) is only logged; no LED is driven (`utils::LedHandle` is not used by `HMIMgrSrv`).
 ### 4. OTA
-   - The OTA trigger source is deferred: nothing calls `ECallApp::request_ota` or `OtaAdapter::abort`, so the target version is always empty (BUG-6 in `DOC/tracking/BugReport_OTA.md`).
+   - The OTA trigger source is deferred: nothing calls `ECallApp::request_ota` or `OtaAdapter::abort`, so the target version is always empty (BUG-6 in `platformAI/.ai/Tracking/BugReport_OTA.md`).
    - The fixes for BUG-1 to BUG-5, BUG-7 to BUG-10 and LOG-1 are waiting for a retest on the Pi.
-   - The ESP32 firmware and the PC firmware server are not in this repo; the MCU side of `DOC/tracking/OTA_UART_Protocol.md` is only partly implemented.
+   - The ESP32 firmware and the PC firmware server are not in this repo; the MCU side of `platformAI/.ai/Tracking/OTA_UART_Protocol.md` is only partly implemented.
 ### 5. Tests
-   - There is no unit-test framework. The only automated check is `python3 Tools/esp32_sim.py --selftest`; the Pi-side OTA test plan (`DOC/tracking/OTA_Pi_TestPlan.md`) is manual.
+   - There is no unit-test framework. The only automated check is `python3 Tools/esp32_sim.py --selftest`; the Pi-side OTA test plan (`platformAI/.ai/Tracking/OTA_Pi_TestPlan.md`) is manual.
 
 ## 5. Note
 *Note: install tilix, used to divide the terminal screen for easy*

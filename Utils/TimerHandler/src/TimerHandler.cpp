@@ -2,6 +2,11 @@
 
 #include "Logger.h"
 
+namespace
+{
+const char* const kLogTag = "TimerHandler";
+}
+
 namespace utils
 {
 

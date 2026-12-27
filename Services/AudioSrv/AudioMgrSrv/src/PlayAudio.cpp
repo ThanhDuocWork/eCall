@@ -2,6 +2,11 @@
 
 namespace
 {
+const char* const kLogTag = "PlayAudio";
+}
+
+namespace
+{
 const char* const kHardwareName = "hw:1,0";
 const unsigned int kChannelCount = 2;
 

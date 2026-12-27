@@ -21,7 +21,7 @@ make
     sudo tail -f syslog | grep eCall --binary-file=text
 
 #format file log
-    => [date] + [IDMyComputer] + [[Name+ID]Process] + [LogState tag, vd [INFO]] + [[file_name]:[func_name]():[line]] + [message]
-    => macro: printLog_A/C/E/EM/W/N/I/D(...) gọi utils::print_log(utils::LogState, __FILE__, __func__, __LINE__, ...)
+    => [date] + [IDMyComputer] + [[Name+ID]Process] + [LogState letter M/A/C/E/W/N/I/D, vd [I]] + [process_name pid , tid] + [[tag][func_name:line]] + [message], vd [I][ECallApp 5289 , 5289] [Main][main:15] ECall Application exits with 0
+    => macro: printLog_A/C/E/EM/W/N/I/D(...) gọi utils::print_log(utils::LogState, kLogTag, __func__, __LINE__, ...); kLogTag la hang khai bao o dau moi file
 
 ****************************************************************

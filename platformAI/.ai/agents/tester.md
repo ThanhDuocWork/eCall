@@ -15,7 +15,7 @@ Read `AGENTS.md`, `platformAI/.ai/rules/build.md` (no build/test run unless "Use
 
 ## Process
 1. Determine scope: `git diff` / `git status`, the assigned request, and the developer's report if passed in.
-2. Find the project's test setup (CMake/CTest, Makefiles, `*/Example/*` programs, `Tools/esp32_sim.py --selftest`, `DOC/tracking/OTA_Pi_TestPlan.md`). Follow the existing structure.
+2. Find the project's test setup (CMake/CTest, Makefiles, `*/Example/*` programs, `Tools/esp32_sim.py --selftest`, `platformAI/.ai/Tracking/OTA_Pi_TestPlan.md`). Follow the existing structure.
    - If there is no suitable test framework, do NOT add one. STOP and return:
 
 ```

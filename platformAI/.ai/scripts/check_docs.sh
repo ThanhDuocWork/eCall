@@ -106,6 +106,9 @@ done < <(find "$AI/skills" -mindepth 1 -maxdepth 1 -type d -print0 | sort -z)
 
 file_count=0
 while IFS= read -r -d '' f; do
+    if is_ignored "$f"; then
+        continue
+    fi
     file_count=$((file_count + 1))
     rel="${f#"$AI"/}"
     if ! grep -Fq "\`$rel\`" "$AI/README.md"; then

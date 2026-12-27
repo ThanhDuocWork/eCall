@@ -2,7 +2,7 @@
 
 Scope: `Utils/`. Shared libraries used by services and the app. Changes here affect every binary — keep APIs stable.
 
-Everything in `Utils/` (except the vendored `Utils/JsonParser/Libs/`) is in `namespace utils`: use `utils::MessageHandler`, `utils::EventData`, `utils::JsonPayload`, ... or a narrow `using utils::X;` inside a source file. Never `using namespace` in a header. The `printLog_*` macros stay global and expand to `::utils::print_log`, so they work from any namespace.
+Everything in `Utils/` (except the vendored `Utils/JsonParser/Libs/`) is in `namespace utils`: use `utils::MessageHandler`, `utils::EventData`, `utils::JsonPayload`, ... or a narrow `using utils::X;` inside a source file. Never `using namespace` in a header. The `printLog_*` macros stay global and expand to `::utils::print_log`, so they work from any namespace. They pass the file-level (or in-class) `kLogTag`, so each logging file must declare one.
 
 | Library | Path | Notes |
 |---|---|---|

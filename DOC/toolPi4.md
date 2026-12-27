@@ -155,7 +155,7 @@ rsync -avz --delete output-arm64/package/ <user>@<pi-ip>:~/ecall/
 
 ## 8. ESP32 simulator
 
-`Tools/esp32_sim.py` plays the ESP32 side of [tracking/OTA_UART_Protocol.md](tracking/OTA_UART_Protocol.md) v1.3, so OtaMgrSrv and the app OTA region can be tested without the MCU. It needs only Python 3 (standard library), no socat and no pyserial.
+`Tools/esp32_sim.py` plays the ESP32 side of [OTA_UART_Protocol.md](../platformAI/.ai/Tracking/OTA_UART_Protocol.md) v1.3, so OtaMgrSrv and the app OTA region can be tested without the MCU. It needs only Python 3 (standard library), no socat and no pyserial.
 
 Copy it to the Pi once (on the PC, from the repository root):
 

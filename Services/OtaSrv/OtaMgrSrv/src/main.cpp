@@ -10,6 +10,11 @@
 #include "OtaMgrSrv.h"
 #include "SignalWaiter.h"
 
+namespace
+{
+const char* const kLogTag = "Main";
+}
+
 static const char* const kDefaultUartDevice = "/dev/serial0";
 
 static bool register_service(const android::sp<OtaMgrSrv>& service)

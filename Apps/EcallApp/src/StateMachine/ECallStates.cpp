@@ -8,6 +8,11 @@
 #include "Logger.h"
 #include "MqttAdapter.h"
 
+namespace
+{
+const char* const kLogTag = "ECallStates";
+}
+
 namespace emergency_call
 {
 namespace

@@ -24,6 +24,9 @@ namespace emergency_call
 template <typename IService, typename BnReceiver>
 class BinderAdapter
 {
+private:
+    static constexpr const char* kLogTag = "BinderAdapter";
+
 public:
     // Create a disconnected adapter for service_name, source_id tags its 102/103 events
     BinderAdapter(const char* service_name, int32_t source_id)

@@ -2,6 +2,11 @@
 
 namespace
 {
+const char* const kLogTag = "MqttMgrSrv";
+}
+
+namespace
+{
 const size_t kMaxQueuedOperations = 16;
 const uint32_t kFakeConnectMs = 1000;
 const uint32_t kFakePublishMs = 500;

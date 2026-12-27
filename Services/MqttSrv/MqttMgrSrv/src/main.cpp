@@ -10,6 +10,11 @@
 #include "MqttMgrSrv.h"
 #include "SignalWaiter.h"
 
+namespace
+{
+const char* const kLogTag = "Main";
+}
+
 static bool register_service(const android::sp<MqttMgrSrv>& service)
 {
     android::status_t added =

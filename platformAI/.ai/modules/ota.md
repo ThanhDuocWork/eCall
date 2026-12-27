@@ -4,7 +4,7 @@ Scope: `Services/OtaSrv/OtaMgrSrv/`, the app OTA region (`Apps/EcallApp/inc/Stat
 
 ## Contract
 
-- `DOC/tracking/OTA_UART_Protocol.md` (v1.3) is the Pi ↔ ESP32 contract: frame `0xAA 0x55 | CMD | LEN(2, LE) | PAYLOAD | CRC16(2, LE)`, CRC16-CCITT-FALSE over CMD+LEN+PAYLOAD.
+- `platformAI/.ai/Tracking/OTA_UART_Protocol.md` (v1.4) is the Pi ↔ ESP32 contract: frame `0xAA 0x55 | CMD | LEN(2, LE) | PAYLOAD | CRC16(2, LE)`, CRC16-CCITT-FALSE over CMD+LEN+PAYLOAD.
 - Any change to the contract: bump the version and add an entry to §11 Change log, **agreed with the MCU side**. Do not change frame layout, ids or semantics on the Pi side alone.
 - Pin/UART wiring: `DOC/pin_IO.md`. Default device `/dev/serial0`, 115200 8N1.
 
@@ -18,15 +18,15 @@ Scope: `Services/OtaSrv/OtaMgrSrv/`, the app OTA region (`Apps/EcallApp/inc/Stat
 | `Services/OtaSrv/OtaMgrSrv/inc/OtaMgrSrv.h` | Binder ids 301/302/303/501/701 ↔ UART frames, request queue (max 8), retries |
 
 - Receive thread (`rx_loop`: `ensure_uart_open`, `read_uart`, `post_parser_events`) reads UART and posts decoded frames to the worker; the worker owns the pending request and the queue (`pump_queue`, `start_request`) and answers responses through a table of per-command handlers (`handle_response_frame`).
-- The C++ names are not part of the wire contract: wire values (`ota::kCmd*`, `ota::kState*`, `ota::kErr*`, `ota::kTrigger*`, `ota::kConfirm*`, `ota::kNackReason*`) must match `DOC/tracking/OTA_UART_Protocol.md`.
+- The C++ names are not part of the wire contract: wire values (`ota::kCmd*`, `ota::kState*`, `ota::kErr*`, `ota::kTrigger*`, `ota::kConfirm*`, `ota::kNackReason*`) must match `platformAI/.ai/Tracking/OTA_UART_Protocol.md`.
 - `OTA_ABORT` (501) finishes the pending and queued `OTA_TRIGGER` with NACK before sending.
 - The 701/302 status JSON carries `state` (name) and `stateCode` (wire value). The app (`emergency_call::parse_mcu_status`) reads `stateCode` first; its `McuState` values mirror `ota::kState*`, so keep both in step when the protocol adds a state.
 
 ## Testing without hardware
 
 - `Tools/esp32_sim.py` — ESP32 simulator (Python 3 stdlib), PTY or real serial, scenarios, `--selftest`.
-- `DOC/tracking/OTA_Pi_TestPlan.md` — manual Pi-side test plan (socat, no ESP32).
-- `DOC/tracking/BugReport_OTA.md` — known OTA bugs. Record newly found bugs in a `DOC/tracking/*.md` bug file for user review. `DOC/tracking/` is a local, gitignored working area for Pi ↔ ESP32 tracking (not yet stable): its files exist on the developer machine only.
+- `platformAI/.ai/Tracking/OTA_Pi_TestPlan.md` — manual Pi-side test plan (socat, no ESP32).
+- `platformAI/.ai/Tracking/BugReport_OTA.md` — known OTA bugs. Record newly found bugs in a `platformAI/.ai/Tracking/*.md` bug file for user review. `platformAI/.ai/Tracking/` is a local, gitignored working area for Pi ↔ ESP32 tracking (not yet stable): its files exist on the developer machine only.
 
 ## Security
 

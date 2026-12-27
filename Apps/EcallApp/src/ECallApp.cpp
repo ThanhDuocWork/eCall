@@ -12,6 +12,11 @@
 #include "OtaAdapter.h"
 #include "ParameterDef.h"
 
+namespace
+{
+const char* const kLogTag = "ECallApp";
+}
+
 using namespace emergency_call;
 
 namespace

@@ -4,6 +4,11 @@
 
 namespace
 {
+const char* const kLogTag = "AudioMgrSrv";
+}
+
+namespace
+{
 const uint32_t kFakePlaybackMs = 2000;
 }
 
