@@ -251,7 +251,7 @@ sudo ./ECallApp
 
 `HMIMgrSrv` reads stdin, so do not start it in the background with `&`. Type `s` + Enter in the HMIMgrSrv terminal to start an eCall: ECallApp logs `[eCall] IDLE -> PRE_CALL`.
 
-The release build prints no logs; use `./build.sh -pi4 -debug` to get `[INFO]` output.
+The release build prints no logs; use `./build.sh -pi4 -debug` to get `[I]` output.
 
 Quick Binder check:
 

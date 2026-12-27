@@ -4,6 +4,11 @@
 #include <exception>
 #include <system_error>
 
+namespace
+{
+const char* const kLogTag = "MessageHandler";
+}
+
 namespace utils
 {
 

@@ -5,6 +5,11 @@
 
 #include "ECallApp.h"
 
+namespace
+{
+const char* const kLogTag = "Main";
+}
+
 int main(int argc, char* argv[])
 {
     (void)argc;

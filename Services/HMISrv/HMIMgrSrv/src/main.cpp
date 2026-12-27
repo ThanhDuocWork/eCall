@@ -10,6 +10,11 @@
 #include "HMIMgrSrv.h"
 #include "SignalWaiter.h"
 
+namespace
+{
+const char* const kLogTag = "Main";
+}
+
 static bool register_service(const android::sp<HMIMgrSrv>& service)
 {
     android::status_t added = android::defaultServiceManager()->addService(android::String16(svc::name::kHmi), service);

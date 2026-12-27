@@ -4,6 +4,11 @@
 #include "Logger.h"
 #include "OtaAdapter.h"
 
+namespace
+{
+const char* const kLogTag = "OtaTrialState";
+}
+
 namespace emergency_call
 {
 namespace

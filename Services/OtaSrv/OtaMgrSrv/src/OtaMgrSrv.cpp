@@ -5,6 +5,11 @@
 
 namespace
 {
+const char* const kLogTag = "OtaMgrSrv";
+}
+
+namespace
+{
 constexpr size_t kMaxQueuedRequests = 8;
 constexpr int kUartReopenIntervalMs = 5000;
 constexpr int kUartReadTimeoutMs = 200;

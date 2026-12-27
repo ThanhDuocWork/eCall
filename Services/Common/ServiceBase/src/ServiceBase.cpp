@@ -6,6 +6,11 @@
 
 #include "Utils.h"
 
+namespace
+{
+const char* const kLogTag = "ServiceBase";
+}
+
 namespace svc
 {
 

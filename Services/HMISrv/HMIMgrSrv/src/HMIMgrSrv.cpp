@@ -9,6 +9,11 @@
 
 namespace
 {
+const char* const kLogTag = "HMIMgrSrv";
+}
+
+namespace
+{
 const int kStdinPollTimeoutMs = 200;
 const size_t kStdinBufferSize = 256;
 const char* const kBlankCharacters = " \t\r";

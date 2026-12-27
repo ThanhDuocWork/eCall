@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ESP32 MCU simulator for the eCall OTA UART protocol (DOC/tracking/OTA_UART_Protocol.md v1.3).
+"""ESP32 MCU simulator for the eCall OTA UART protocol (platformAI/.ai/Tracking/OTA_UART_Protocol.md v1.3).
 
 Plays the MCU side of the contract so OtaMgrSrv and the ECallApp OTA region can be
 tested without the real ESP32. Python 3 standard library only.
@@ -1199,12 +1199,12 @@ def run_selftest():
 
     print("== Section 9 sample frames (encode and decode)")
     doc_text = None
-    doc_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "DOC", "tracking", "OTA_UART_Protocol.md")
+    doc_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "platformAI", ".ai", "Tracking", "OTA_UART_Protocol.md")
     try:
         with open(doc_path, encoding="utf-8") as f:
             doc_text = f.read()
     except OSError:
-        print("  (DOC/tracking/OTA_UART_Protocol.md not found, embedded vectors used without the doc cross-check)")
+        print("  (platformAI/.ai/Tracking/OTA_UART_Protocol.md not found, embedded vectors used without the doc cross-check)")
     for name, cmd, payload, expected in SAMPLE_FRAMES:
         raw = encode_frame(cmd, payload)
         ok = raw == hx(expected)

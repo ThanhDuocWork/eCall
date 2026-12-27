@@ -1,5 +1,9 @@
 #include "Logger.h"
 
+#include <errno.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+
 #include <mutex>
 
 namespace utils
@@ -7,27 +11,40 @@ namespace utils
 
 static const size_t kMaxMessageSize = 1000;
 
-static const std::map<LogState, std::string> kLogStateTags = {
-    {LogState::ALERT, "[ALERT]"},   {LogState::CRIT, "[CRIT]"},      {LogState::DEBUG, "[DEBUG]"},
-    {LogState::EMERG, "[EMERG]"},   {LogState::ERR, "[ERR]"},        {LogState::INFO, "[INFO]"},
-    {LogState::NOTICE, "[NOTICE]"}, {LogState::WARNING, "[WARNING]"}};
+static char level_letter(LogState log_state)
+{
+    static const char kLetters[] = {'M', 'A', 'C', 'E', 'W', 'N', 'I', 'D'};
+    if (log_state < LogState::EMERG || log_state > LogState::DEBUG)
+    {
+        return '?';
+    }
+    return kLetters[log_state];
+}
+
+static const std::string& process_name()
+{
+    static const std::string name = program_invocation_short_name ? program_invocation_short_name : "unknown";
+    return name;
+}
+
+static long process_id()
+{
+    static const long pid = static_cast<long>(getpid());
+    return pid;
+}
+
+static long thread_id()
+{
+    static thread_local long tid = static_cast<long>(syscall(SYS_gettid));
+    return tid;
+}
 
 static std::once_flag syslog_once;
 #ifdef _STD_LOG_
 static std::mutex stdout_mutex;
 #endif
 
-static std::string file_name_of(const std::string& path_source)
-{
-    size_t pos = path_source.find_last_of("/");
-    if (pos == std::string::npos)
-    {
-        return path_source;
-    }
-    return path_source.substr(pos + 1);
-}
-
-void print_log(LogState log_state, std::string path_source, std::string func_name, int line, std::string text, ...)
+void print_log(LogState log_state, const char* tag, const char* func_name, int line, std::string text, ...)
 {
     std::string message_body;
     char buffer[kMaxMessageSize];
@@ -44,9 +61,9 @@ void print_log(LogState log_state, std::string path_source, std::string func_nam
         message_body = "Error formatting string";
     }
 
-    const std::string& state = kLogStateTags.find(log_state)->second;
-    std::string message = state + "[" + file_name_of(path_source) + ":" + func_name + "()" + ":" +
-                          std::to_string(line) + "] " + message_body;
+    std::string message = std::string("[") + level_letter(log_state) + "][" + process_name() + " " +
+                          std::to_string(process_id()) + " , " + std::to_string(thread_id()) + "] [" + tag + "][" +
+                          func_name + ":" + std::to_string(line) + "] " + message_body;
 #ifdef _STD_LOG_
     {
         std::lock_guard<std::mutex> lock(stdout_mutex);

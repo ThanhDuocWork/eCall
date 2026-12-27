@@ -1,5 +1,10 @@
 #include "../inc/Logger.h"
 
+namespace
+{
+const char* const kLogTag = "TestLogger";
+}
+
 void test_print()
 {
     printLog_E("print log with message in line here with char: %s", "Test Char");

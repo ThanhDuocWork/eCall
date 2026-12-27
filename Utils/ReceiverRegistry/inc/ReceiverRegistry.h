@@ -21,6 +21,9 @@ namespace utils
 template <typename IReceiver>
 class ReceiverRegistry
 {
+private:
+    static constexpr const char* kLogTag = "ReceiverRegistry";
+
 public:
     // Create an empty registry
     ReceiverRegistry() : death_handler_(new DeathHandler(*this))

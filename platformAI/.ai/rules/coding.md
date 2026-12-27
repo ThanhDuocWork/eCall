@@ -28,6 +28,6 @@ If a generated file needs a renamed name, change its generator or its AIDL sourc
 
 ## Error handling and design
 
-- Handle errors and edge cases explicitly; never swallow errors. Log failures with `printLog_E` (see `platformAI/.ai/skills/diagnostic-logging/SKILL.md`).
+- Handle errors and edge cases explicitly; never swallow errors. Log failures with `printLog_E` (every logging file declares `kLogTag`) (see `platformAI/.ai/skills/diagnostic-logging/SKILL.md`).
 - Never hard-code secrets, tokens, passwords or host addresses.
 - Keep changes small and inside the requested scope; no drive-by refactoring.

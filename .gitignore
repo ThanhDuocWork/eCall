@@ -49,4 +49,4 @@ Logs/
 Tools/pi.conf
 
 #Pi <-> ESP32 tracking notes, local only (not stable yet)
-DOC/tracking/
+platformAI/.ai/Tracking/
